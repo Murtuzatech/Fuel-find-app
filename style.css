@@ -1,0 +1,1138 @@
+/* ================================================================
+   FUELFIND PRO — style.css
+   Complete stylesheet for the Petrol Pump Finder App
+   
+   TABLE OF CONTENTS:
+   1.  CSS Variables (Design Tokens)
+   2.  Global Reset & Base Styles
+   3.  Background Ambience (body pseudo-elements)
+   4.  Splash Screen
+   5.  Role Selection Cards
+   6.  Main App Shell
+   7.  Top Navigation Bar
+   8.  User Panel
+       8a. Hero Search Bar
+       8b. Fuel Gauge Banner
+       8c. Filter Chips
+       8d. Pump List & Cards
+       8e. Empty State
+   9.  Owner Panel
+       9a. Owner Hero / Greeting
+       9b. Dashboard Stats Row
+       9c. Active Listing Card
+       9d. Owner Update Form
+       9e. Availability Toggle
+       9f. Publish Button
+   10. Toast Notification
+   11. Loading States & Skeletons
+   12. Keyframe Animations
+   13. Responsive / Mobile Styles
+================================================================ */
+
+
+/* ================================================================
+   1. CSS VARIABLES (Design Tokens)
+   - Saare colors, gradients, border-radius, shadows yahan define hain
+   - :root pe define karne se puri file mein use ho sakte hain
+================================================================ */
+:root {
+  /* Background colors */
+  --c-bg:        #05070D;           /* Main dark background */
+  --c-surface:   #0C0F1A;           /* Card surface background */
+  --c-glass:     rgba(255,255,255,0.04); /* Glassmorphism fill */
+
+  /* Border colors */
+  --c-border:    rgba(255,255,255,0.07); /* Subtle border */
+  --c-border2:   rgba(255,255,255,0.12); /* Slightly visible border */
+
+  /* Brand / Accent colors */
+  --c-orange:    #FF5C00;           /* Primary orange */
+  --c-amber:     #FFAA00;           /* Secondary amber/yellow */
+  --c-gold:      #FFD166;           /* Gold accent */
+
+  /* Status colors */
+  --c-green:     #06D6A0;           /* Available / Success */
+  --c-red:       #EF476F;           /* Unavailable / Error */
+  --c-blue:      #4CC9F0;           /* Route / Info */
+
+  /* Text colors */
+  --c-text:      #EEF0F8;           /* Primary text (almost white) */
+  --c-muted:     rgba(238,240,248,0.4);  /* Secondary / muted text */
+  --c-dim:       rgba(238,240,248,0.18); /* Placeholder / very faint */
+
+  /* Gradients */
+  --grad-fire:   linear-gradient(135deg, #FF5C00 0%, #FFAA00 100%);
+  --grad-glow:   radial-gradient(ellipse 60% 40% at 50% 0%, rgba(255,92,0,0.22) 0%, transparent 70%);
+
+  /* Border radius */
+  --r-card:      18px;              /* Standard card corner radius */
+  --r-pill:      100px;             /* Pill-shaped button radius */
+
+  /* Shadows - Professional depth system */
+  --shadow-xs:   0 1px 2px rgba(0,0,0,0.05);
+  --shadow-sm:   0 2px 4px rgba(0,0,0,0.1);
+  --shadow-md:   0 4px 8px rgba(0,0,0,0.15);
+  --shadow-lg:   0 8px 16px rgba(0,0,0,0.2);
+  --shadow-xl:   0 16px 32px rgba(0,0,0,0.25);
+  --shadow-card: 0 12px 40px rgba(0,0,0,0.35);
+  --shadow-fire: 0 0 60px rgba(255,92,0,0.2), 0 0 120px rgba(255,92,0,0.1);
+  
+  /* Transition timing */
+  --t-fast:     0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --t-normal:   0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --t-slow:     0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+
+/* ================================================================
+   2. GLOBAL RESET & BASE STYLES
+   - Sab elements ka default margin/padding zero kiya
+   - box-sizing: border-box — padding width mein count ho
+   - body ka font, background aur base color set kiya
+================================================================ */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth; /* Smooth scroll jab scrollIntoView() call ho */
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--c-bg);
+  color: var(--c-text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.6;
+}
+
+
+/* ================================================================
+   3. BACKGROUND AMBIENCE
+   - body::before → colored radial gradient glows
+   - body::after  → subtle grain/noise texture overlay
+   - Dono position: fixed hain so they stay as full-page bg
+================================================================ */
+
+/* Colored glow spots in the background */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% -10%, rgba(255,92,0,0.15) 0%, transparent 65%),
+    radial-gradient(ellipse 40% 30% at 85% 80%, rgba(255,170,0,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 10% 60%, rgba(6,214,160,0.04) 0%, transparent 60%);
+}
+
+/* Film-grain noise texture for depth */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 200px;
+}
+
+
+/* ================================================================
+   4. SPLASH SCREEN
+   - Full screen overlay with role selection
+   - Fixed position, z-index 200 so it covers everything
+================================================================ */
+#splash {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: var(--c-bg);
+}
+
+/* Pulsing glow orb behind the logo */
+.splash-orb {
+  position: absolute;
+  width: 600px; height: 600px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,92,0,0.15) 0%, transparent 70%);
+  top: 50%; left: 50%; transform: translate(-50%, -60%);
+  animation: orbPulse 4s ease-in-out infinite;
+}
+
+/* Wrapper for the fuel icon with entry animation */
+.splash-icon-wrap {
+  position: relative; z-index: 1; margin-bottom: 28px;
+  animation: splashIn 0.8s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+/* The big ⛽ icon square with fire gradient */
+.splash-fuel-icon {
+  width: 96px; height: 96px; border-radius: 28px;
+  background: var(--grad-fire);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.8rem;
+  box-shadow: var(--shadow-fire);
+  position: relative;
+}
+
+/* Blurred glow behind the icon */
+.splash-fuel-icon::after {
+  content: '';
+  position: absolute; inset: -2px; border-radius: 30px;
+  background: var(--grad-fire);
+  opacity: 0.3; filter: blur(12px); z-index: -1;
+}
+
+/* Brand name + tagline wrapper */
+.splash-brand {
+  position: relative; z-index: 1;
+  text-align: center;
+  animation: splashIn 0.8s 0.1s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+/* "FuelFind" large gradient text */
+.splash-logo-text {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(2.8rem, 8vw, 4.5rem); /* Responsive font size */
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+  background: var(--grad-fire);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Tagline below the logo */
+.splash-sub {
+  font-size: 0.78rem; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--c-muted);
+  margin-top: 8px; margin-bottom: 52px;
+}
+
+
+/* ================================================================
+   5. ROLE SELECTION CARDS
+   - Two clickable tiles: "User" and "Owner"
+   - Hover: lift + glow + arrow fills with orange
+================================================================ */
+.role-chooser {
+  position: relative; z-index: 1;
+  display: flex; gap: 16px;
+  animation: splashIn 0.8s 0.22s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+.role-tile {
+  width: 160px; padding: 28px 20px 24px;
+  background: rgba(12,15,26,0.4);
+  border: 1.5px solid var(--c-border2);
+  border-radius: var(--r-card);
+  text-align: center; cursor: pointer;
+  backdrop-filter: blur(20px) saturate(180%);
+  transition: all var(--t-normal);
+  position: relative; overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+/* Hidden overlay that appears on hover */
+.role-tile::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--grad-fire);
+  opacity: 0; transition: opacity 0.3s;
+}
+
+.role-tile:hover {
+  transform: translateY(-8px) scale(1.02);
+  border-color: var(--c-orange);
+  box-shadow: 0 20px 40px rgba(255,92,0,0.3), var(--shadow-fire);
+  background: rgba(255,92,0,0.05);
+}
+.role-tile:hover::before { opacity: 0.08; }
+
+/* Emoji icon inside each tile */
+.role-tile-icon {
+  font-size: 2.6rem; margin-bottom: 14px;
+  display: block; position: relative; z-index: 1;
+  transition: transform 0.3s;
+}
+.role-tile:hover .role-tile-icon { transform: scale(1.15); }
+
+.role-tile-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.05rem; font-weight: 700;
+  position: relative; z-index: 1;
+}
+
+.role-tile-desc {
+  font-size: 0.72rem; color: var(--c-muted);
+  margin-top: 5px; line-height: 1.4;
+  position: relative; z-index: 1;
+}
+
+/* Arrow circle at bottom of tile */
+.role-tile-arrow {
+  display: inline-block; margin-top: 14px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,92,0,0.12); border: 1px solid rgba(255,92,0,0.25);
+  line-height: 32px; font-size: 0.8rem;
+  transition: all 0.3s; position: relative; z-index: 1;
+}
+/* Arrow fills with solid orange on hover */
+.role-tile:hover .role-tile-arrow {
+  background: var(--c-orange); border-color: var(--c-orange); color: #000;
+}
+
+
+/* ================================================================
+   6. MAIN APP SHELL
+   - Hidden by default (display:none), shown by JS after role select
+================================================================ */
+#app {
+  display: none;
+  flex-direction: column;
+  min-height: 100vh;
+  position: relative; z-index: 1;
+}
+
+
+/* ================================================================
+   7. TOP NAVIGATION BAR
+   - Sticky: stays at top while scrolling (position: sticky)
+   - Frosted glass effect: backdrop-filter blur
+================================================================ */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 20px; height: 64px;
+  background: rgba(5,7,13,0.6);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-bottom: 1.5px solid var(--c-border);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+}
+
+/* App name logo in the nav */
+.nav-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.4rem; font-weight: 800;
+  letter-spacing: -0.5px;
+  background: var(--grad-fire);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  flex: 1;
+}
+
+/* Role badge chip (User / Owner) */
+.nav-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px 5px 8px; border-radius: var(--r-pill);
+  font-size: 0.72rem; font-weight: 500; letter-spacing: 0.3px;
+  border: 1px solid;
+}
+.nav-chip.user  { background: rgba(76,201,240,0.08); border-color: rgba(76,201,240,0.2);  color: var(--c-blue); }
+.nav-chip.owner { background: rgba(255,92,0,0.08);   border-color: rgba(255,92,0,0.25);   color: var(--c-orange); }
+
+/* Animated blinking dot inside the chip */
+.nav-chip .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor;
+  animation: blink 2s ease infinite;
+}
+
+/* Back / Exit button */
+.btn-back {
+  background: var(--c-glass); border: 1px solid var(--c-border);
+  color: var(--c-muted); font-size: 0.72rem; letter-spacing: 0.5px;
+  padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  position: relative; overflow: hidden;
+}
+.btn-back::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--grad-fire);
+  opacity: 0; transition: opacity 0.2s;
+}
+.btn-back:hover {
+  border-color: var(--c-orange); color: var(--c-orange);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255,92,0,0.15);
+}
+.btn-back:hover::before { opacity: 0.05; }
+
+
+/* ================================================================
+   8. USER PANEL
+   - Hidden by default, shown when role = 'user'
+================================================================ */
+#user-panel { display: none; flex-direction: column; }
+
+
+/* ─── 8a. HERO SEARCH BAR ─────────────────────────────────────── */
+
+.hero-search { padding: 28px 20px 0; }
+
+/* "Petrol pump dhundo nearby" heading */
+.search-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.7rem; font-weight: 700; line-height: 1.2;
+  margin-bottom: 18px; letter-spacing: -0.5px;
+}
+/* Orange gradient on the second line */
+.search-label span {
+  background: var(--grad-fire);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Search input wrapper — glass look with focus glow */
+.search-field {
+  display: flex; align-items: center;
+  background: rgba(255,255,255,0.02);
+  border: 1.5px solid var(--c-border2);
+  border-radius: 14px; overflow: hidden;
+  backdrop-filter: blur(12px) saturate(150%);
+  transition: all var(--t-fast);
+  box-shadow: var(--shadow-sm);
+}
+.search-field:focus-within {
+  border-color: rgba(255,92,0,0.5);
+  box-shadow: 0 0 0 4px rgba(255,92,0,0.1), 0 8px 32px rgba(255,92,0,0.15);
+  transform: scale(1.01);
+}
+
+.search-icon { padding: 0 14px; font-size: 1rem; opacity: 0.5; }
+
+.search-field input {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--c-text); font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem; padding: 14px 0;
+}
+.search-field input::placeholder { color: var(--c-muted); }
+
+/* "Near Me" button inside search bar */
+.btn-locate {
+  margin: 6px; padding: 10px 18px; border-radius: 10px;
+  background: var(--grad-fire); border: none;
+  color: #000; font-weight: 700; font-size: 0.78rem;
+  cursor: pointer; transition: all var(--t-fast);
+  font-family: 'DM Sans', sans-serif; white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(255,92,0,0.3);
+  position: relative; overflow: hidden;
+}
+.btn-locate::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+  opacity: 0; transition: opacity var(--t-fast);
+}
+.btn-locate:hover {
+  box-shadow: 0 8px 24px rgba(255,92,0,0.4);
+  transform: translateY(-2px);
+}
+.btn-locate:hover::before { opacity: 1; }
+
+
+/* ─── 8b. FUEL GAUGE BANNER ──────────────────────────────────── */
+
+.fuel-gauge-banner {
+  margin: 20px 20px 0;
+  padding: 20px 22px;
+  border-radius: var(--r-card);
+  background: linear-gradient(135deg, rgba(255,92,0,0.12) 0%, rgba(255,170,0,0.06) 100%);
+  border: 1px solid rgba(255,92,0,0.2);
+  display: flex; align-items: center; gap: 18px;
+  position: relative; overflow: hidden;
+}
+
+/* Decorative glow blob in top-right corner */
+.fuel-gauge-banner::before {
+  content: '';
+  position: absolute; right: -20px; top: -20px;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,170,0,0.15), transparent 70%);
+}
+
+/* SVG gauge circle dimensions */
+.gauge-svg { width: 72px; height: 72px; }
+
+/* Grey background track ring */
+.gauge-track {
+  fill: none;
+  stroke: rgba(255,255,255,0.06);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+/* Animated orange foreground ring */
+.gauge-fill {
+  fill: none;
+  stroke: url(#gaugeGrad); /* Uses the SVG linearGradient defined in HTML */
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 163;
+  stroke-dashoffset: 40;   /* Controls how much of the ring is filled */
+  animation: gaugeAnim 1.5s 0.5s ease both;
+}
+
+/* Gauge text styling */
+.gauge-text {
+  fill: var(--c-amber);
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 800;
+}
+
+/* Info text section beside the gauge */
+.gauge-info { flex: 1; }
+.gauge-info h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 1rem; font-weight: 700; line-height: 1.2;
+}
+.gauge-info p {
+  font-size: 0.76rem; color: var(--c-muted);
+  margin-top: 5px; line-height: 1.5;
+}
+
+/* Big number showing available pump count */
+.pumps-count {
+  font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+  background: var(--grad-fire);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+
+/* ─── 8c. FILTER CHIPS ───────────────────────────────────────── */
+
+.filter-section { padding: 20px 20px 0; }
+
+/* Section label above chips */
+.filter-label {
+  font-size: 0.68rem; letter-spacing: 2px;
+  color: var(--c-muted); text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* Horizontal scrollable row of chips */
+.filter-scroller {
+  display: flex; gap: 8px;
+  overflow-x: auto; padding-bottom: 4px;
+  scrollbar-width: none; /* Hide scrollbar on Firefox */
+}
+.filter-scroller::-webkit-scrollbar { display: none; } /* Hide on Chrome */
+
+/* Individual chip button */
+.chip {
+  flex-shrink: 0; padding: 8px 16px; border-radius: var(--r-pill);
+  border: 1.5px solid var(--c-border); background: transparent;
+  color: var(--c-muted); font-size: 0.78rem; cursor: pointer;
+  transition: all var(--t-fast); white-space: nowrap;
+  font-family: 'DM Sans', sans-serif;
+  backdrop-filter: blur(8px);
+}
+/* Active chip — orange highlight */
+.chip.active {
+  background: rgba(255,92,0,0.15); border-color: var(--c-orange);
+  color: var(--c-orange); font-weight: 600;
+  box-shadow: 0 0 20px rgba(255,92,0,0.15), inset 0 0 16px rgba(255,92,0,0.08);
+}
+.chip:hover:not(.active) { border-color: var(--c-border2); color: var(--c-text); }
+
+
+/* ─── 8d. PUMP LIST & CARDS ──────────────────────────────────── */
+
+.list-section { padding: 20px; }
+
+/* Header row: title + count */
+.list-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.list-header-title {
+  font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1.5px; color: var(--c-muted);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* Green "LIVE" badge with blinking dot */
+.live-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(6,214,160,0.1); border: 1px solid rgba(6,214,160,0.25);
+  color: var(--c-green); padding: 3px 9px; border-radius: var(--r-pill);
+  font-size: 0.65rem; letter-spacing: 1px;
+}
+.live-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--c-green);
+  animation: blink 1.5s ease infinite;
+}
+
+.list-count { font-size: 0.75rem; color: var(--c-dim); }
+
+/* Container that holds all pump cards */
+.pump-list { display: flex; flex-direction: column; gap: 12px; }
+
+/* Individual Pump Card */
+.pump-card {
+  background: rgba(12,15,26,0.3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  transition: all var(--t-normal);
+  backdrop-filter: blur(8px) saturate(120%);
+  animation: cardIn 0.5s ease both;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+}
+/* Hover: lift card + orange border glow */
+.pump-card:hover {
+  border-color: rgba(255,92,0,0.4);
+  transform: translateY(-6px);
+  box-shadow: 0 20px 40px rgba(255,92,0,0.15), var(--shadow-xl);
+  background: rgba(255,92,0,0.02);
+}
+
+/* Top section of card: icon + name + status pill */
+.pump-card-top {
+  padding: 18px 18px 14px;
+  display: flex; gap: 14px; align-items: flex-start;
+}
+
+/* Fuel type icon square */
+.pump-fuel-icon {
+  width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+}
+.pump-fuel-icon.avail   { background: rgba(6,214,160,0.1);  border: 1px solid rgba(6,214,160,0.2); }
+.pump-fuel-icon.unavail { background: rgba(239,71,111,0.08); border: 1px solid rgba(239,71,111,0.18); }
+
+/* Name and location text column */
+.pump-card-info { flex: 1; min-width: 0; }
+.pump-card-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.02rem; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pump-card-loc {
+  font-size: 0.76rem; color: var(--c-muted); margin-top: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Available / Khatam status pill */
+.status-pill {
+  flex-shrink: 0; padding: 4px 10px; border-radius: var(--r-pill);
+  font-size: 0.66rem; font-weight: 600; letter-spacing: 0.5px;
+  border: 1px solid;
+}
+.status-pill.on  { background: rgba(6,214,160,0.1);  border-color: rgba(6,214,160,0.25);  color: var(--c-green); }
+.status-pill.off { background: rgba(239,71,111,0.08); border-color: rgba(239,71,111,0.22); color: var(--c-red); }
+
+/* Meta info row: timing, fuel type, distance */
+.pump-card-meta {
+  padding: 0 18px 14px;
+  display: flex; gap: 16px; flex-wrap: wrap;
+}
+.meta-item {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.74rem; color: var(--c-muted);
+}
+.meta-icon { font-size: 0.8rem; opacity: 0.7; }
+
+/* Orange distance badge — pushes to right with margin-left:auto */
+.dist-pill {
+  margin-left: auto; padding: 3px 10px; border-radius: var(--r-pill);
+  background: rgba(255,92,0,0.08); border: 1px solid rgba(255,92,0,0.18);
+  color: var(--c-amber); font-size: 0.72rem; font-weight: 600;
+}
+
+/* Thin horizontal line dividing meta and actions */
+.pump-card-divider { height: 1px; background: var(--c-border); margin: 0 18px; }
+
+/* Call + Route action buttons row */
+.pump-card-actions {
+  display: grid; grid-template-columns: 1fr 1fr;
+}
+.action-btn {
+  padding: 13px; border: none; background: none;
+  font-family: 'DM Sans', sans-serif; font-size: 0.8rem; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  position: relative; overflow: hidden;
+}
+.action-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: currentColor;
+  opacity: 0; transition: opacity 0.2s;
+}
+.action-btn:first-child  { border-right: 1px solid var(--c-border); }
+.action-btn.call         { color: var(--c-green); }
+.action-btn.route        { color: var(--c-blue); }
+.action-btn.call:hover   {
+  background: rgba(6,214,160,0.06);
+  transform: translateY(-1px);
+}
+.action-btn.route:hover  {
+  background: rgba(76,201,240,0.06);
+  transform: translateY(-1px);
+}
+.action-btn:hover::before { opacity: 0.05; }
+
+
+/* ─── 8e. EMPTY STATE ────────────────────────────────────────── */
+/* Shown when no pump matches search / filter */
+.empty { text-align: center; padding: 48px 20px; }
+.empty-icon { font-size: 3.5rem; display: block; margin-bottom: 14px; opacity: 0.4; }
+.empty p    { color: var(--c-muted); font-size: 0.88rem; }
+
+
+/* ================================================================
+   9. OWNER PANEL
+   - Hidden by default, shown when role = 'owner'
+================================================================ */
+#owner-panel { display: none; flex-direction: column; }
+
+
+/* ─── 9a. OWNER HERO / GREETING ──────────────────────────────── */
+.owner-hero { padding: 28px 20px 0; }
+
+.owner-greeting {
+  font-size: 0.75rem; color: var(--c-muted);
+  letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px;
+}
+.owner-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.7rem; font-weight: 800;
+  letter-spacing: -0.5px; line-height: 1.2;
+}
+/* Gradient on "ka Dashboard" span */
+.owner-title span {
+  background: var(--grad-fire);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+
+/* ─── 9b. DASHBOARD STATS ROW ────────────────────────────────── */
+.stats-row {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 10px; padding: 20px 20px 0;
+}
+.stat-tile {
+  background: rgba(12,15,26,0.3); border: 1.5px solid var(--c-border);
+  border-radius: 16px; padding: 18px 14px;
+  text-align: center; backdrop-filter: blur(8px) saturate(120%);
+  transition: all var(--t-normal);
+  animation: cardIn 0.5s ease both;
+  box-shadow: var(--shadow-md);
+}
+.stat-tile:hover {
+  border-color: rgba(255,92,0,0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(255,92,0,0.15), var(--shadow-lg);
+  background: rgba(255,92,0,0.02);
+}
+
+/* Large number with fire gradient */
+.stat-num {
+  font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+  background: var(--grad-fire);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+.stat-label { font-size: 0.66rem; color: var(--c-muted); margin-top: 5px; line-height: 1.3; }
+
+
+/* ─── 9c. ACTIVE LISTING PREVIEW CARD ───────────────────────── */
+.active-listing {
+  margin: 16px 20px 0;
+  background: linear-gradient(135deg, rgba(255,92,0,0.1) 0%, rgba(255,170,0,0.05) 100%);
+  border: 1px solid rgba(255,92,0,0.22);
+  border-radius: var(--r-card); padding: 18px 20px;
+  display: flex; align-items: center; gap: 14px;
+  animation: cardIn 0.5s 0.1s ease both;
+}
+/* Orange gradient icon square */
+.listing-icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: var(--grad-fire); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem;
+  box-shadow: 0 4px 16px rgba(255,92,0,0.35);
+}
+.listing-info  { flex: 1; min-width: 0; }
+.listing-name  { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; }
+.listing-sub   { font-size: 0.73rem; color: var(--c-muted); margin-top: 3px; }
+
+/* Edit button inside the listing card */
+.btn-edit-listing {
+  background: rgba(255,92,0,0.12); border: 1px solid rgba(255,92,0,0.3);
+  color: var(--c-orange); border-radius: 10px; padding: 8px 14px;
+  font-size: 0.75rem; font-weight: 500; cursor: pointer;
+  transition: all 0.2s; font-family: 'DM Sans', sans-serif; white-space: nowrap;
+}
+.btn-edit-listing:hover { background: rgba(255,92,0,0.22); }
+
+
+/* ─── 9d. OWNER UPDATE FORM ──────────────────────────────────── */
+.form-section { padding: 20px; }
+
+.form-card {
+  background: var(--c-glass);
+  border: 1px solid var(--c-border);
+  border-radius: 20px; padding: 24px 20px;
+  backdrop-filter: blur(12px);
+  animation: cardIn 0.5s 0.15s ease both;
+}
+
+/* Form header: icon + title + subtitle */
+.form-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.form-header-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--grad-fire);
+  display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.form-header-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; }
+.form-header-sub   { font-size: 0.72rem; color: var(--c-muted); }
+
+/* Horizontal separator line in the form */
+.form-divider { height: 1px; background: var(--c-border); margin: 20px 0; }
+
+/* 2-column grid layout for input fields */
+.form-row      { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-col-full { grid-column: 1/-1; } /* Span full width */
+
+/* Label + input pair */
+.f-group { display: flex; flex-direction: column; gap: 7px; }
+.f-label {
+  font-size: 0.68rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.5px; color: var(--c-muted);
+}
+
+/* Text inputs and select dropdown shared styles */
+.f-input,
+.f-select {
+  background: rgba(255,255,255,0.02); border: 1.5px solid var(--c-border);
+  border-radius: 12px; padding: 13px 15px;
+  color: var(--c-text); font-family: 'DM Sans', sans-serif; font-size: 0.87rem;
+  outline: none; transition: all var(--t-fast); width: 100%;
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-xs);
+}
+/* Focus state: orange border + subtle background tint */
+.f-input:focus,
+.f-select:focus {
+  border-color: var(--c-orange);
+  background: rgba(255,92,0,0.06);
+  box-shadow: 0 0 0 4px rgba(255,92,0,0.1), var(--shadow-md);
+  transform: translateY(-1px);
+}
+.f-input::placeholder { color: var(--c-dim); }
+.f-select option      { background: #0C0F1A; } /* Dark dropdown options */
+
+
+/* ─── 9e. AVAILABILITY TOGGLE ────────────────────────────────── */
+.avail-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.avail-btn {
+  padding: 13px 10px; border-radius: 12px;
+  border: 1px solid var(--c-border);
+  background: transparent; cursor: pointer; transition: all 0.25s;
+  font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 500;
+  color: var(--c-muted);
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+}
+/* "Haan Available" active state — green */
+.avail-btn.yes.active {
+  background: rgba(6,214,160,0.1); border-color: rgba(6,214,160,0.3);
+  color: var(--c-green); box-shadow: 0 0 16px rgba(6,214,160,0.1);
+}
+/* "Nahi Khatam" active state — red */
+.avail-btn.no.active {
+  background: rgba(239,71,111,0.1); border-color: rgba(239,71,111,0.3);
+  color: var(--c-red); box-shadow: 0 0 16px rgba(239,71,111,0.1);
+}
+
+
+/* ─── 9f. PUBLISH BUTTON ─────────────────────────────────────── */
+.btn-publish {
+  width: 100%; padding: 16px;
+  background: var(--grad-fire); border: none; border-radius: 14px;
+  font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+  color: #000; letter-spacing: 1px; cursor: pointer;
+  margin-top: 24px; position: relative; overflow: hidden;
+  transition: all var(--t-normal);
+  box-shadow: 0 8px 24px rgba(255,92,0,0.4), var(--shadow-lg);
+  text-transform: uppercase;
+}
+.btn-publish:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* Shine overlay that appears on hover */
+.btn-publish::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  opacity: 0; transition: opacity 0.2s;
+}
+.btn-publish:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(255,92,0,0.4);
+}
+.btn-publish:hover::before { opacity: 1; }
+.btn-publish:active { transform: translateY(0); }
+
+
+/* ================================================================
+   10. TOAST NOTIFICATION
+   - Slides up from bottom when JS calls toast()
+   - Color changes with .success / .error / .info class
+================================================================ */
+.toast-wrap {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  z-index: 999; pointer-events: none;
+  display: flex; flex-direction: column; gap: 8px; align-items: center;
+}
+
+.toast {
+  padding: 12px 22px; border-radius: var(--r-pill);
+  font-size: 0.82rem; font-weight: 500;
+  background: rgba(20,24,36,0.95);
+  border: 1px solid var(--c-border2);
+  backdrop-filter: blur(20px);
+  /* Hidden state */
+  transform: translateY(70px) scale(0.9); opacity: 0;
+  transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap;
+  display: flex; align-items: center; gap: 8px;
+}
+/* Visible state — added by JS */
+.toast.show { transform: translateY(0) scale(1); opacity: 1; }
+
+/* Color variants */
+.toast.success { border-color: rgba(6,214,160,0.3);  color: var(--c-green); }
+.toast.error   { border-color: rgba(239,71,111,0.3); color: var(--c-red); }
+.toast.info    { border-color: rgba(255,92,0,0.3);   color: var(--c-amber); }
+
+
+/* ================================================================
+   11. LOADING STATES & SKELETONS
+   - Professional loading animations and skeleton screens
+================================================================ */
+
+/* Loading spinner for buttons and actions */
+.loading-spinner {
+  width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3);
+  border-top: 2px solid currentColor; border-radius: 50%;
+  animation: spin 1s linear infinite;
+  display: inline-block; margin-right: 8px;
+}
+
+/* Skeleton loader for pump cards */
+.skeleton-card {
+  background: var(--c-glass);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  padding: 18px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.skeleton-card .skeleton-line {
+  height: 12px; background: rgba(255,255,255,0.1);
+  border-radius: 6px; margin-bottom: 8px;
+}
+.skeleton-card .skeleton-line.short { width: 60%; }
+.skeleton-card .skeleton-line.medium { width: 80%; }
+.skeleton-card .skeleton-line.full { width: 100%; }
+
+.skeleton-card .skeleton-circle {
+  width: 48px; height: 48px; border-radius: 14px;
+  background: rgba(255,255,255,0.1);
+  float: left; margin-right: 14px;
+}
+
+/* Enhanced focus states for accessibility */
+*:focus-visible {
+  outline: 2px solid var(--c-orange);
+  outline-offset: 2px;
+}
+
+/* Button press feedback */
+button:active {
+  transform: scale(0.98);
+}
+
+/* Smooth transitions for all interactive elements */
+button, input, select, .chip, .role-tile, .pump-card, .stat-tile {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Professional hover effects */
+.chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.stat-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+.pump-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+}
+
+/* Enhanced search field focus */
+.search-field:focus-within {
+  transform: scale(1.01);
+  box-shadow: 0 0 0 4px rgba(255,92,0,0.1), 0 8px 32px rgba(255,92,0,0.15);
+}
+
+/* Professional form enhancements */
+.f-input:focus, .f-select:focus {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(255,92,0,0.1);
+}
+
+/* Loading state for publish button */
+.btn-publish.loading {
+  pointer-events: none;
+  position: relative;
+}
+
+.btn-publish.loading::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.1);
+  border-radius: inherit;
+}
+
+/* Enhanced availability toggle */
+.avail-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.avail-btn.active {
+  transform: translateY(-1px);
+}
+
+/* Professional gradient text effects */
+.gradient-text {
+  background: var(--grad-fire);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Subtle animations for better UX */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Apply staggered animations to pump cards */
+.pump-card:nth-child(1) { animation-delay: 0.1s; }
+.pump-card:nth-child(2) { animation-delay: 0.15s; }
+.pump-card:nth-child(3) { animation-delay: 0.2s; }
+.pump-card:nth-child(4) { animation-delay: 0.25s; }
+.pump-card:nth-child(5) { animation-delay: 0.3s; }
+
+
+/* ================================================================
+   12. KEYFRAME ANIMATIONS
+================================================================ */
+
+/* Splash screen elements: fade + slide up + slight scale */
+@keyframes splashIn {
+  from { opacity: 0; transform: translateY(28px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+/* Cards / tiles: fade + slide up on first render */
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Gauge fill: draw from empty to partial */
+@keyframes gaugeAnim {
+  from { stroke-dashoffset: 163; } /* Completely empty */
+  to   { stroke-dashoffset: 40;  } /* 75% filled */
+}
+
+/* Splash orb: slow breathing pulse */
+@keyframes orbPulse {
+  0%,100% { transform: translate(-50%,-60%) scale(1);    opacity: 0.8; }
+  50%      { transform: translate(-50%,-60%) scale(1.15); opacity: 1; }
+}
+
+/* Blinking dot for nav chip and live badge */
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+
+/* Loading spinner rotation */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Skeleton pulse animation */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* Enhanced entrance animations */
+@keyframes bounceIn {
+  0% { opacity: 0; transform: scale(0.3); }
+  50% { opacity: 1; transform: scale(1.05); }
+  70% { transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+
+/* ================================================================
+   12. RESPONSIVE / MOBILE STYLES
+   - max-width: 440px → small phones
+================================================================ */
+@media (max-width: 440px) {
+
+  /* Stack role tiles vertically on mobile */
+  .role-chooser {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .role-tile {
+    width: 100%; padding: 20px;
+    display: flex; align-items: center; gap: 16px;
+    text-align: left;
+  }
+  .role-tile-icon  { margin-bottom: 0; font-size: 2rem; }
+  .role-tile-arrow { margin-top: 0; margin-left: auto; }
+
+  /* Stack form fields to single column */
+  .form-row { grid-template-columns: 1fr; }
+
+  /* Stats tiles stay in 3-column grid (they are small enough) */
+  .stats-row { grid-template-columns: repeat(3, 1fr); }
+}
