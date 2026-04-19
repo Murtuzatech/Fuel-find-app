@@ -1,415 +1,546 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 
 <!-- ============================================================
-     HEAD SECTION
-     - Page title set kiya gaya hai
-     - Google Fonts load ho rahi hain (Syne + DM Sans)
-     - External CSS file link ki gayi hai: style.css
+     HEAD — Fonts + CSS link
 ============================================================ -->
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FuelFind Pro — Petrol Pump Finder</title>
-
-  <!-- Google Fonts: Syne (headings) + DM Sans (body text) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap"
-    rel="stylesheet"
-  >
-
-  <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FuelFind Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
 
-  <!-- ============================================================
-       SPLASH SCREEN (Role Selection)
-       - Yeh screen sabse pehle dikhti hai
-       - User 2 options mein se ek choose karta hai:
-           1. User  → nearby petrol pumps dhundega
-           2. Owner → apna pump manage karega
-       - JS function: enterApp('user') / enterApp('owner')
-  ============================================================ -->
-  <div id="splash">
-
-    <!-- Background glow orb (decorative CSS animation) -->
-    <div class="splash-orb"></div>
-
-    <!-- App Icon / Logo Icon -->
-    <div class="splash-icon-wrap">
-      <div class="splash-fuel-icon">⛽</div>
+<!-- ================================================================
+     SCREEN 1 — SPLASH / ROLE SELECT
+     User ya Owner choose karo
+================================================================ -->
+<div id="screen-splash" class="screen active">
+  <div class="splash-bg-orb"></div>
+  <div class="splash-content">
+    <div class="splash-logo-wrap">
+      <div class="splash-icon">⛽</div>
+      <h1 class="splash-title">FuelFind</h1>
+      <p class="splash-tagline">India's Smart Petrol Pump Network</p>
     </div>
-
-    <!-- App Name + Tagline -->
-    <div class="splash-brand">
-      <div class="splash-logo-text">FuelFind</div>
-      <div class="splash-sub">India's Smart Petrol Pump Network</div>
+    <div class="role-grid">
+      <!-- User tile → goes to User Login -->
+      <div class="role-card" onclick="showScreen('screen-user-login')">
+        <div class="role-card-icon">🚗</div>
+        <h3>I'm a User</h3>
+        <p>Find nearby pumps, call owner, get emergency help</p>
+        <span class="role-card-arrow">→</span>
+      </div>
+      <!-- Owner tile → goes to Owner Login -->
+      <div class="role-card" onclick="showScreen('screen-owner-login')">
+        <div class="role-card-icon">🏪</div>
+        <h3>I'm an Owner</h3>
+        <p>List your pump, manage fuel availability</p>
+        <span class="role-card-arrow">→</span>
+      </div>
     </div>
+  </div>
+</div>
 
-    <!-- Role Selection Cards -->
-    <div class="role-chooser">
 
-      <!-- Card 1: User Role -->
-      <div class="role-tile" onclick="enterApp('user')">
-        <span class="role-tile-icon">🚗</span>
-        <div>
-          <div class="role-tile-name">User</div>
-          <div class="role-tile-desc">Nearby pumps dhundo &amp; call karo</div>
-        </div>
-        <div class="role-tile-arrow">→</div>
+<!-- ================================================================
+     SCREEN 2 — USER LOGIN / REGISTER
+================================================================ -->
+<div id="screen-user-login" class="screen">
+  <div class="auth-page user-theme">
+    <div class="auth-bg-orb"></div>
+    <div class="auth-card">
+
+      <!-- Back button -->
+      <button class="btn-auth-back" onclick="showScreen('screen-splash')">← Back</button>
+
+      <!-- Auth header -->
+      <div class="auth-header">
+        <div class="auth-icon">🚗</div>
+        <h2 class="auth-title">User Login</h2>
+        <p class="auth-sub">Welcome back! Sign in to find pumps near you</p>
       </div>
 
-      <!-- Card 2: Owner Role -->
-      <div class="role-tile" onclick="enterApp('owner')">
-        <span class="role-tile-icon">🏪</span>
-        <div>
-          <div class="role-tile-name">Owner</div>
-          <div class="role-tile-desc">Apna pump manage karo</div>
-        </div>
-        <div class="role-tile-arrow">→</div>
+      <!-- Tab switcher: Login | Register -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="uTabLogin"    onclick="switchTab('user','login')">Login</button>
+        <button class="auth-tab"        id="uTabRegister" onclick="switchTab('user','register')">Register</button>
       </div>
 
-    </div><!-- end .role-chooser -->
-
-  </div><!-- end #splash -->
-
-
-  <!-- ============================================================
-       MAIN APP CONTAINER
-       - Splash ke baad yeh visible hota hai
-       - Andar 2 panels hain: #user-panel aur #owner-panel
-       - Role ke hisaab se ek panel show hota hai, doosra hide
-  ============================================================ -->
-  <div id="app">
-
-
-    <!-- ============================================================
-         TOP NAVIGATION BAR
-         - App logo (left side)
-         - Role badge: "User" ya "Owner" (center)
-         - Exit / Back button (right side) → goBack()
-    ============================================================ -->
-    <nav class="nav">
-
-      <!-- App Logo -->
-      <div class="nav-logo">⛽ FuelFind</div>
-
-      <!-- Role badge — JS se class .user / .owner switch hoti hai -->
-      <div class="nav-chip user" id="navChip">
-        <span class="dot"></span>
-        <span id="navLabel">User</span>
+      <!-- ── USER LOGIN FORM ── -->
+      <div id="uFormLogin" class="auth-form">
+        <div class="field-group">
+          <label class="field-label">Gmail Address</label>
+          <div class="field-wrap">
+            <span class="field-icon">✉️</span>
+            <input type="email" id="uLoginEmail" class="field-input" placeholder="yourname@gmail.com" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔒</span>
+            <input type="password" id="uLoginPass" class="field-input" placeholder="Enter your password" />
+            <button class="field-eye" onclick="togglePass('uLoginPass',this)">👁</button>
+          </div>
+        </div>
+        <div class="auth-forgot"><a href="#" onclick="forgotPassword('user')">Forgot password?</a></div>
+        <button class="btn-auth-submit" onclick="userLogin()">
+          <span>Login</span> <span class="btn-arrow">→</span>
+        </button>
+        <p class="auth-switch">Don't have an account? <a onclick="switchTab('user','register')">Register here</a></p>
       </div>
 
-      <!-- Back to splash screen button -->
-      <button class="btn-back" onclick="goBack()">← Exit</button>
-
-    </nav><!-- end .nav -->
-
-
-    <!-- ============================================================
-         USER PANEL
-         - Sirf User role login ke baad visible hoga
-         - Contains: Search bar, Gauge banner, Filters, Pump list
-    ============================================================ -->
-    <div id="user-panel">
-
-
-      <!-- ── HERO SEARCH BAR ──────────────────────────────────────
-           - Text input: pump naam ya city type karo
-           - oninput="filterPumps()" → real-time search trigger
-           - "Near Me" button → locateMe() → browser GPS use karta hai
-      ─────────────────────────────────────────────────────────── -->
-      <div class="hero-search">
-        <div class="search-label">
-          Petrol pump<br><span>dhundo nearby</span>
-        </div>
-        <div class="search-field">
-          <span class="search-icon">🔍</span>
-          <input
-            id="searchInput"
-            placeholder="City, area, ya pump ka naam..."
-            oninput="filterPumps()"
-          >
-          <button class="btn-locate" onclick="locateMe()">📍 Near Me</button>
-        </div>
-      </div><!-- end .hero-search -->
-
-
-      <!-- ── FUEL GAUGE BANNER ────────────────────────────────────
-           - SVG animated circular ring gauge
-           - #availCount → JS se update hota hai (available pumps count)
-           - Orange-to-amber gradient defined inside <defs>
-      ─────────────────────────────────────────────────────────── -->
-      <div class="fuel-gauge-banner">
-
-        <!-- Animated SVG Gauge Ring -->
-        <div class="gauge-wrap">
-          <svg class="gauge-svg" viewBox="0 0 80 80">
-            <defs>
-              <!-- Orange to Amber gradient for the ring fill -->
-              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%"   stop-color="#FF5C00"/>
-                <stop offset="100%" stop-color="#FFAA00"/>
-              </linearGradient>
-            </defs>
-            <!-- Background grey track ring -->
-            <circle
-              class="gauge-track" cx="40" cy="40" r="26"
-              stroke-dasharray="163" stroke-dashoffset="0"
-              transform="rotate(-220 40 40)"
-            />
-            <!-- Animated orange foreground fill ring -->
-            <circle
-              class="gauge-fill" cx="40" cy="40" r="26"
-              transform="rotate(-220 40 40)"
-            />
-            <!-- Center: percentage label -->
-            <text class="gauge-text" x="40" y="38"
-              text-anchor="middle" dominant-baseline="middle">75%</text>
-            <!-- Center: small "availability" label -->
-            <text x="40" y="50" text-anchor="middle"
-              fill="rgba(238,240,248,0.4)" font-size="7"
-              font-family="DM Sans">availability</text>
-          </svg>
-        </div>
-
-        <!-- Info text next to the gauge -->
-        <div class="gauge-info">
-          <h3>
-            <span class="pumps-count" id="availCount">3</span>
-            pumps have fuel right now
-          </h3>
-          <p>Aapke area mein live data update ho raha hai. Kisi bhi pump ko call karke confirm karo.</p>
-        </div>
-
-      </div><!-- end .fuel-gauge-banner -->
-
-
-      <!-- ── FILTER CHIPS ─────────────────────────────────────────
-           - Horizontally scrollable chip buttons
-           - setFilter(type, this) → JS filter function call hoti hai
-           - Active chip ka style alag hota hai (.active class)
-           - Filter types: all | available | nearby | open24 | cng
-      ─────────────────────────────────────────────────────────── -->
-      <div class="filter-section">
-        <div class="filter-label">Quick Filters</div>
-        <div class="filter-scroller">
-          <div class="chip active"  onclick="setFilter('all',       this)">🗂 All Pumps</div>
-          <div class="chip"         onclick="setFilter('available', this)">✅ Available Now</div>
-          <div class="chip"         onclick="setFilter('nearby',    this)">📍 Closest First</div>
-          <div class="chip"         onclick="setFilter('open24',    this)">🌙 24 Hours</div>
-          <div class="chip"         onclick="setFilter('cng',       this)">🟢 CNG</div>
-        </div>
-      </div><!-- end .filter-section -->
-
-
-      <!-- ── PUMP LIST ────────────────────────────────────────────
-           - #pumpList → JS renderPumps() function se cards inject hoti hain
-           - #listCount → total results count dikhata hai
-           - .live-badge → animated green dot with "LIVE" label
-      ─────────────────────────────────────────────────────────── -->
-      <div class="list-section">
-
-        <!-- List header: title + live badge + count -->
-        <div class="list-header">
-          <div class="list-header-title">
-            Pumps
-            <span class="live-badge">
-              <span class="live-dot"></span> LIVE
-            </span>
+      <!-- ── USER REGISTER FORM ── -->
+      <div id="uFormRegister" class="auth-form hidden">
+        <div class="field-group">
+          <label class="field-label">Full Name</label>
+          <div class="field-wrap">
+            <span class="field-icon">👤</span>
+            <input type="text" id="uRegName" class="field-input" placeholder="Your full name" />
           </div>
-          <div class="list-count" id="listCount">5 results</div>
         </div>
-
-        <!-- Pump cards are dynamically injected here by renderPumps() -->
-        <div class="pump-list" id="pumpList"></div>
-
-      </div><!-- end .list-section -->
-
-
-    </div><!-- end #user-panel -->
-
-
-    <!-- ============================================================
-         OWNER PANEL
-         - Sirf Owner role login ke baad visible hoga
-         - Contains: Dashboard greeting, Stats, Active listing, Form
-    ============================================================ -->
-    <div id="owner-panel">
-
-
-      <!-- ── OWNER HERO / GREETING ────────────────────────────────
-           - Owner ka welcome message aur dashboard title
-      ─────────────────────────────────────────────────────────── -->
-      <div class="owner-hero">
-        <div class="owner-greeting">Welcome back,</div>
-        <div class="owner-title">
-          Murtaza<br><span>ka Dashboard</span>
-        </div>
-      </div><!-- end .owner-hero -->
-
-
-      <!-- ── DASHBOARD STATS ROW ──────────────────────────────────
-           - 3 stat tiles: Listed Pumps | Views Today | Calls Today
-           - animation-delay se staggered (one by one) entry hoti hai
-      ─────────────────────────────────────────────────────────── -->
-      <div class="stats-row">
-
-        <div class="stat-tile">
-          <div class="stat-num">1</div>
-          <div class="stat-label">Listed Pump</div>
-        </div>
-
-        <div class="stat-tile" style="animation-delay:0.07s">
-          <div class="stat-num">47</div>
-          <div class="stat-label">Views Today</div>
-        </div>
-
-        <div class="stat-tile" style="animation-delay:0.14s">
-          <div class="stat-num">12</div>
-          <div class="stat-label">Calls Today</div>
-        </div>
-
-      </div><!-- end .stats-row -->
-
-
-      <!-- ── ACTIVE LISTING PREVIEW CARD ─────────────────────────
-           - Owner ke current published pump ki quick preview
-           - #listingName aur #listingStatus → submitPump() se update hote hain
-           - "Edit" button → scrollToForm() se form par scroll karta hai
-      ─────────────────────────────────────────────────────────── -->
-      <div class="active-listing">
-        <div class="listing-icon">⛽</div>
-        <div class="listing-info">
-          <div class="listing-name" id="listingName">Koi listing nahi</div>
-          <div class="listing-sub"  id="listingStatus">Neeche form bharo aur publish karo</div>
-        </div>
-        <button class="btn-edit-listing" onclick="scrollToForm()">✏️ Edit</button>
-      </div><!-- end .active-listing -->
-
-
-      <!-- ── OWNER UPDATE FORM ─────────────────────────────────────
-           - Owner apne pump ki details fill karta hai yahan
-           - submitPump() → validate + pumpsData mein save karta hai
-           - Fields: Naam | Location | Phone | Distance | Timing | Fuel
-           - Availability toggle → setAvail(true) / setAvail(false)
-      ─────────────────────────────────────────────────────────── -->
-      <div class="form-section">
-        <div class="form-card" id="ownerForm">
-
-          <!-- Form Header with icon and subtitle -->
-          <div class="form-header">
-            <div class="form-header-icon">📋</div>
-            <div>
-              <div class="form-header-title">Pump Details Update Karo</div>
-              <div class="form-header-sub">Ye info users ko dikhai degi</div>
-            </div>
+        <div class="field-group">
+          <label class="field-label">Gmail Address</label>
+          <div class="field-wrap">
+            <span class="field-icon">✉️</span>
+            <input type="email" id="uRegEmail" class="field-input" placeholder="yourname@gmail.com" />
           </div>
-
-          <!-- 2-column grid of input fields -->
-          <div class="form-row">
-
-            <!-- Field 1: Pump Name — full width -->
-            <div class="f-group form-col-full">
-              <label class="f-label">Pump Ka Naam</label>
-              <input class="f-input" id="f_name"
-                placeholder="e.g. Murtaza Fuel Station">
-            </div>
-
-            <!-- Field 2: Location/Address — full width -->
-            <div class="f-group form-col-full">
-              <label class="f-label">Location / Address</label>
-              <input class="f-input" id="f_location"
-                placeholder="e.g. Gandhi Chowk, Nagpur">
-            </div>
-
-            <!-- Field 3: Contact Phone Number -->
-            <div class="f-group">
-              <label class="f-label">Contact Number</label>
-              <input class="f-input" id="f_phone"
-                placeholder="9876543210" type="tel">
-            </div>
-
-            <!-- Field 4: Distance in km -->
-            <div class="f-group">
-              <label class="f-label">Distance (km)</label>
-              <input class="f-input" id="f_distance"
-                placeholder="e.g. 0.8" type="number" step="0.1">
-            </div>
-
-            <!-- Field 5: Opening & Closing Time -->
-            <div class="f-group">
-              <label class="f-label">Opening Time</label>
-              <input class="f-input" id="f_timing"
-                placeholder="e.g. 6 AM – 11 PM">
-            </div>
-
-            <!-- Field 6: Fuel Type dropdown -->
-            <div class="f-group">
-              <label class="f-label">Fuel Type</label>
-              <select class="f-select" id="f_fuel">
-                <option>Petrol</option>
-                <option>Diesel</option>
-                <option>Petrol &amp; Diesel</option>
-                <option>CNG</option>
-                <option>All Fuels</option>
-              </select>
-            </div>
-
-          </div><!-- end .form-row -->
-
-          <!-- Visual divider line -->
-          <div class="form-divider"></div>
-
-          <!-- Availability Toggle Buttons -->
-          <!-- setAvail(true)  → "Haan" green button active hota hai -->
-          <!-- setAvail(false) → "Nahi" red button active hota hai -->
-          <div class="f-group">
-            <label class="f-label">Petrol Available Hai Abhi?</label>
-            <div class="avail-toggle">
-              <button class="avail-btn yes active" id="btnYes"
-                onclick="setAvail(true)">✅ Haan, Available</button>
-              <button class="avail-btn no" id="btnNo"
-                onclick="setAvail(false)">❌ Nahi, Khatam</button>
-            </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Phone Number</label>
+          <div class="field-wrap">
+            <span class="field-icon">📱</span>
+            <input type="tel" id="uRegPhone" class="field-input" placeholder="9876543210" />
           </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔒</span>
+            <input type="password" id="uRegPass" class="field-input" placeholder="Create a strong password" />
+            <button class="field-eye" onclick="togglePass('uRegPass',this)">👁</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Confirm Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔒</span>
+            <input type="password" id="uRegPassConfirm" class="field-input" placeholder="Repeat your password" />
+          </div>
+        </div>
+        <button class="btn-auth-submit" onclick="userRegister()">
+          <span>Create Account</span> <span class="btn-arrow">→</span>
+        </button>
+        <p class="auth-switch">Already registered? <a onclick="switchTab('user','login')">Login here</a></p>
+      </div>
 
-          <!-- Submit / Publish Button → calls submitPump() in app.js -->
-          <button class="btn-publish" onclick="submitPump()">
-            🚀 Publish &amp; Update Karo
-          </button>
-
-        </div><!-- end .form-card -->
-      </div><!-- end .form-section -->
+    </div>
+  </div>
+</div>
 
 
-    </div><!-- end #owner-panel -->
+<!-- ================================================================
+     SCREEN 3 — OWNER LOGIN / REGISTER
+================================================================ -->
+<div id="screen-owner-login" class="screen">
+  <div class="auth-page owner-theme">
+    <div class="auth-bg-orb"></div>
+    <div class="auth-card">
+
+      <button class="btn-auth-back" onclick="showScreen('screen-splash')">← Back</button>
+
+      <div class="auth-header">
+        <div class="auth-icon">🏪</div>
+        <h2 class="auth-title">Owner Login</h2>
+        <p class="auth-sub">Manage your petrol pump listing</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="oTabLogin"    onclick="switchTab('owner','login')">Login</button>
+        <button class="auth-tab"        id="oTabRegister" onclick="switchTab('owner','register')">Register</button>
+      </div>
+
+      <!-- ── OWNER LOGIN FORM ── -->
+      <div id="oFormLogin" class="auth-form">
+        <div class="field-group">
+          <label class="field-label">Gmail Address</label>
+          <div class="field-wrap">
+            <span class="field-icon">✉️</span>
+            <input type="email" id="oLoginEmail" class="field-input" placeholder="owner@gmail.com" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔒</span>
+            <input type="password" id="oLoginPass" class="field-input" placeholder="Enter your password" />
+            <button class="field-eye" onclick="togglePass('oLoginPass',this)">👁</button>
+          </div>
+        </div>
+        <div class="auth-forgot"><a href="#" onclick="forgotPassword('owner')">Forgot password?</a></div>
+        <button class="btn-auth-submit owner-btn" onclick="ownerLogin()">
+          <span>Login</span> <span class="btn-arrow">→</span>
+        </button>
+        <p class="auth-switch">New owner? <a onclick="switchTab('owner','register')">Register your pump</a></p>
+      </div>
+
+      <!-- ── OWNER REGISTER FORM ── -->
+      <div id="oFormRegister" class="auth-form hidden">
+        <div class="field-group">
+          <label class="field-label">Owner Full Name</label>
+          <div class="field-wrap">
+            <span class="field-icon">👤</span>
+            <input type="text" id="oRegName" class="field-input" placeholder="Your full name" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Gmail Address</label>
+          <div class="field-wrap">
+            <span class="field-icon">✉️</span>
+            <input type="email" id="oRegEmail" class="field-input" placeholder="owner@gmail.com" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Phone Number</label>
+          <div class="field-wrap">
+            <span class="field-icon">📱</span>
+            <input type="tel" id="oRegPhone" class="field-input" placeholder="9876543210" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Pump Name</label>
+          <div class="field-wrap">
+            <span class="field-icon">⛽</span>
+            <input type="text" id="oRegPumpName" class="field-input" placeholder="e.g. Murtaza Fuel Station" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Pump Address / Location</label>
+          <div class="field-wrap">
+            <span class="field-icon">📍</span>
+            <input type="text" id="oRegPumpAddr" class="field-input" placeholder="e.g. Gandhi Chowk, Nagpur" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔒</span>
+            <input type="password" id="oRegPass" class="field-input" placeholder="Create a strong password" />
+            <button class="field-eye" onclick="togglePass('oRegPass',this)">👁</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Confirm Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔒</span>
+            <input type="password" id="oRegPassConfirm" class="field-input" placeholder="Repeat password" />
+          </div>
+        </div>
+        <button class="btn-auth-submit owner-btn" onclick="ownerRegister()">
+          <span>Register Pump</span> <span class="btn-arrow">→</span>
+        </button>
+        <p class="auth-switch">Already registered? <a onclick="switchTab('owner','login')">Login here</a></p>
+      </div>
+
+    </div>
+  </div>
+</div>
 
 
-  </div><!-- end #app -->
+<!-- ================================================================
+     SCREEN 4 — USER DASHBOARD
+================================================================ -->
+<div id="screen-user-dashboard" class="screen">
 
+  <!-- TOP NAV -->
+  <nav class="topnav">
+    <div class="topnav-logo">⛽ FuelFind</div>
+    <div class="topnav-center">
+      <span class="nav-badge user-badge">
+        <span class="nav-dot"></span>
+        <span id="navUserName">User</span>
+      </span>
+    </div>
+    <div class="topnav-right">
+      <button class="btn-sos-nav" onclick="openEmergency()">🆘 SOS</button>
+      <button class="btn-nav-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
 
-  <!-- ============================================================
-       TOAST NOTIFICATION
-       - Screen ke bottom par ek popup message dikhta hai
-       - JS toast() function is element ko control karta hai
-       - CSS classes: .success (green) | .error (red) | .info (amber)
-  ============================================================ -->
-  <div class="toast-wrap">
-    <div class="toast" id="toast"></div>
+  <!-- SEARCH BAR -->
+  <div class="dash-search-wrap">
+    <div class="dash-search-label">Find petrol pump <span>near you</span></div>
+    <div class="search-bar">
+      <span class="si">🔍</span>
+      <input id="searchInput" class="search-input" placeholder="City, area or pump name…" oninput="filterPumps()" />
+      <button class="btn-locate" onclick="locateMe()">📍 Near Me</button>
+    </div>
   </div>
 
+  <!-- GAUGE BANNER -->
+  <div class="gauge-banner">
+    <svg class="gauge-svg" viewBox="0 0 80 80">
+      <defs>
+        <linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%"   stop-color="#FF5C00"/>
+          <stop offset="100%" stop-color="#FFAA00"/>
+        </linearGradient>
+      </defs>
+      <circle class="g-track" cx="40" cy="40" r="26" stroke-dasharray="163" stroke-dashoffset="0" transform="rotate(-220 40 40)"/>
+      <circle class="g-fill"  cx="40" cy="40" r="26" transform="rotate(-220 40 40)"/>
+      <text class="g-text" x="40" y="38" text-anchor="middle" dominant-baseline="middle">75%</text>
+      <text x="40" y="50" text-anchor="middle" fill="rgba(238,240,248,0.4)" font-size="7" font-family="DM Sans">avail</text>
+    </svg>
+    <div class="gauge-info">
+      <h3><span id="availCount">3</span> pumps have fuel now</h3>
+      <p>Live data — call any pump to confirm before going</p>
+    </div>
+  </div>
 
-  <!-- ============================================================
-       JAVASCRIPT FILE LINK
-       - Saara app logic app.js mein likha gaya hai
-       - Body ke end mein rakha hai taaki HTML pehle load ho
-  ============================================================ -->
-  <script src="app.js"></script>
+  <!-- EMERGENCY STRIP -->
+  <div class="emg-strip">
+    <div class="emg-strip-left">
+      <span class="emg-strip-icon">🆘</span>
+      <div>
+        <div class="emg-strip-title">Emergency Help</div>
+        <div class="emg-strip-sub">Road par koi problem?</div>
+      </div>
+    </div>
+    <button class="btn-emg-open" onclick="openEmergency()">
+      <span class="sos-ring"></span>SOS
+    </button>
+  </div>
+
+  <!-- QUICK EMERGENCY TILES -->
+  <div class="emg-quick-grid">
+    <div class="emg-qt fuel"      onclick="emergencyFuelCall()"><div class="eqt-icon">⛽</div><div class="eqt-label">Fuel Now</div></div>
+    <div class="emg-qt delivery"  onclick="requestFuelDelivery()"><div class="eqt-icon">🛵</div><div class="eqt-label">Delivery</div></div>
+    <div class="emg-qt tow"       onclick="callTowTruck()"><div class="eqt-icon">🚛</div><div class="eqt-label">Tow Truck</div></div>
+    <div class="emg-qt police"    onclick="callPolice()"><div class="eqt-icon">👮</div><div class="eqt-label">Police</div></div>
+    <div class="emg-qt ambulance" onclick="callAmbulance()"><div class="eqt-icon">🚑</div><div class="eqt-label">Ambulance</div></div>
+    <div class="emg-qt loc"       onclick="shareLocation()"><div class="eqt-icon">📍</div><div class="eqt-label">Share Loc</div></div>
+  </div>
+
+  <!-- FILTER CHIPS -->
+  <div class="filter-wrap">
+    <div class="filter-row">
+      <div class="chip active" onclick="setFilter('all',this)">🗂 All</div>
+      <div class="chip" onclick="setFilter('available',this)">✅ Available</div>
+      <div class="chip" onclick="setFilter('nearby',this)">📍 Nearest</div>
+      <div class="chip" onclick="setFilter('open24',this)">🌙 24 Hours</div>
+      <div class="chip" onclick="setFilter('cng',this)">🟢 CNG</div>
+    </div>
+  </div>
+
+  <!-- PUMP LIST -->
+  <div class="pump-list-wrap">
+    <div class="list-hdr">
+      <span class="list-hdr-title">Pumps <span class="live-badge"><span class="live-dot"></span>LIVE</span></span>
+      <span class="list-count" id="listCount">5 results</span>
+    </div>
+    <div id="pumpList" class="pump-list"></div>
+  </div>
+
+</div><!-- end #screen-user-dashboard -->
 
 
+<!-- ================================================================
+     SCREEN 5 — OWNER DASHBOARD
+================================================================ -->
+<div id="screen-owner-dashboard" class="screen">
+
+  <!-- TOP NAV -->
+  <nav class="topnav owner-nav">
+    <div class="topnav-logo">⛽ FuelFind</div>
+    <div class="topnav-center">
+      <span class="nav-badge owner-badge">
+        <span class="nav-dot"></span>
+        <span id="navOwnerName">Owner</span>
+      </span>
+    </div>
+    <div class="topnav-right">
+      <button class="btn-nav-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <!-- OWNER HERO -->
+  <div class="owner-hero">
+    <div class="oh-greeting">Welcome back,</div>
+    <div class="oh-name" id="ownerHeroName">Owner Dashboard</div>
+    <div class="oh-email" id="ownerHeroEmail">owner@gmail.com</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card"><div class="sc-num">1</div><div class="sc-label">Listed Pump</div></div>
+    <div class="stat-card" style="animation-delay:.07s"><div class="sc-num">47</div><div class="sc-label">Views Today</div></div>
+    <div class="stat-card" style="animation-delay:.14s"><div class="sc-num">12</div><div class="sc-label">Calls Today</div></div>
+  </div>
+
+  <!-- ACTIVE LISTING PREVIEW -->
+  <div class="listing-preview" id="listingPreview">
+    <div class="lp-icon">⛽</div>
+    <div class="lp-info">
+      <div class="lp-name" id="lpName">No listing yet</div>
+      <div class="lp-sub"  id="lpSub">Fill form below and publish</div>
+    </div>
+    <button class="btn-lp-edit" onclick="scrollToOwnerForm()">✏️ Edit</button>
+  </div>
+
+  <!-- PUMP UPDATE FORM -->
+  <div class="owner-form-wrap">
+    <div class="owner-form-card" id="ownerFormCard">
+
+      <div class="ofc-header">
+        <div class="ofc-hicon">📋</div>
+        <div>
+          <div class="ofc-htitle">Update Pump Details</div>
+          <div class="ofc-hsub">This info will be visible to users</div>
+        </div>
+      </div>
+
+      <div class="ofc-grid">
+        <div class="fg full"><label class="fl">Pump Name</label><input class="fi" id="f_name"     placeholder="e.g. Murtaza Fuel Station" /></div>
+        <div class="fg full"><label class="fl">Address</label>  <input class="fi" id="f_location" placeholder="e.g. Gandhi Chowk, Nagpur" /></div>
+        <div class="fg">     <label class="fl">Phone</label>    <input class="fi" id="f_phone"    placeholder="9876543210" type="tel" /></div>
+        <div class="fg">     <label class="fl">Distance (km)</label><input class="fi" id="f_distance" placeholder="0.8" type="number" step="0.1" /></div>
+        <div class="fg">     <label class="fl">Timing</label>   <input class="fi" id="f_timing"   placeholder="6 AM – 11 PM" /></div>
+        <div class="fg">
+          <label class="fl">Fuel Type</label>
+          <select class="fi" id="f_fuel">
+            <option>Petrol</option><option>Diesel</option>
+            <option>Petrol &amp; Diesel</option><option>CNG</option><option>All Fuels</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ofc-divider"></div>
+
+      <!-- Emergency services checkboxes -->
+      <div class="fg full">
+        <label class="fl">🆘 Emergency Services Available</label>
+        <div class="emg-checks">
+          <label class="ec-tile"><input type="checkbox" id="chk_24hr" /><span>🕐 24hr Fuel</span></label>
+          <label class="ec-tile"><input type="checkbox" id="chk_tow"  /><span>🚛 Towing</span></label>
+          <label class="ec-tile"><input type="checkbox" id="chk_air"  /><span>💨 Air Pump</span></label>
+          <label class="ec-tile"><input type="checkbox" id="chk_water"/><span>💧 Water</span></label>
+          <label class="ec-tile"><input type="checkbox" id="chk_mech" /><span>🔧 Mechanic</span></label>
+          <label class="ec-tile"><input type="checkbox" id="chk_wc"   /><span>🚻 Washroom</span></label>
+        </div>
+      </div>
+
+      <div class="ofc-divider"></div>
+
+      <!-- Availability toggle -->
+      <div class="fg full">
+        <label class="fl">Petrol Available Right Now?</label>
+        <div class="avail-toggle">
+          <button class="avbtn yes active" id="btnYes" onclick="setAvail(true)">✅ Yes, Available</button>
+          <button class="avbtn no"          id="btnNo"  onclick="setAvail(false)">❌ No, Khatam</button>
+        </div>
+      </div>
+
+      <button class="btn-publish" onclick="submitPump()">🚀 Publish &amp; Update</button>
+
+    </div>
+  </div>
+
+</div><!-- end #screen-owner-dashboard -->
+
+
+<!-- ================================================================
+     EMERGENCY MODAL — Full Screen Bottom Sheet
+================================================================ -->
+<div id="emgModal" class="emg-modal-overlay" onclick="closeEmgOutside(event)">
+  <div class="emg-modal">
+
+    <div class="emg-modal-hdr">
+      <div class="emg-modal-title">🆘 Emergency Help Center</div>
+      <button class="emg-close-btn" onclick="closeEmergency()">✕</button>
+    </div>
+
+    <!-- Nearest pump -->
+    <div class="emg-section">
+      <div class="emg-sec-title">⛽ Nearest Available Pump</div>
+      <div class="emg-nearest-card">
+        <div class="enc-info">
+          <div class="enc-name" id="mNearestName">Star Petrol Pump</div>
+          <div class="enc-loc"  id="mNearestLoc">📍 Gandhi Chowk — 0.5 km</div>
+          <div class="enc-time" id="mNearestTime">🕐 24 Hours Open</div>
+        </div>
+        <div class="enc-btns">
+          <button class="enc-btn green" id="mNearestCall"  onclick="emergencyFuelCall()">📞 Call</button>
+          <button class="enc-btn blue"  id="mNearestRoute" onclick="emergencyFuelRoute()">🗺 Route</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Helplines -->
+    <div class="emg-section">
+      <div class="emg-sec-title">📞 Emergency Helplines</div>
+      <div class="helpline-grid">
+        <div class="hl-card red"    onclick="dialNumber('100')">   <span class="hl-icon">👮</span><div class="hl-info"><div class="hl-name">Police</div>      <div class="hl-num">100</div></div>        <span class="hl-call">Call</span></div>
+        <div class="hl-card green"  onclick="dialNumber('108')">   <span class="hl-icon">🚑</span><div class="hl-info"><div class="hl-name">Ambulance</div>   <div class="hl-num">108</div></div>        <span class="hl-call">Call</span></div>
+        <div class="hl-card orange" onclick="dialNumber('101')">   <span class="hl-icon">🔥</span><div class="hl-info"><div class="hl-name">Fire</div>         <div class="hl-num">101</div></div>        <span class="hl-call">Call</span></div>
+        <div class="hl-card blue"   onclick="dialNumber('1033')">  <span class="hl-icon">🛣️</span><div class="hl-info"><div class="hl-name">Highway</div>     <div class="hl-num">1033</div></div>       <span class="hl-call">Call</span></div>
+        <div class="hl-card purple" onclick="dialNumber('1800116666')"><span class="hl-icon">🚗</span><div class="hl-info"><div class="hl-name">Road Accident</div><div class="hl-num">1800-116-666</div></div><span class="hl-call">Call</span></div>
+        <div class="hl-card yellow" onclick="dialNumber('112')">   <span class="hl-icon">🆘</span><div class="hl-info"><div class="hl-name">National SOS</div><div class="hl-num">112</div></div>        <span class="hl-call">Call</span></div>
+      </div>
+    </div>
+
+    <!-- Roadside -->
+    <div class="emg-section">
+      <div class="emg-sec-title">🔧 Roadside Assistance</div>
+      <div class="assist-row">
+        <div class="assist-card" onclick="callTowTruck()">      <div class="ac-icon">🚛</div><div class="ac-label">Tow Truck</div>  <div class="ac-sub">Gaadi uthwao</div></div>
+        <div class="assist-card" onclick="requestFuelDelivery()"><div class="ac-icon">🛵</div><div class="ac-label">Fuel Delivery</div><div class="ac-sub">Road par petrol</div></div>
+        <div class="assist-card" onclick="callMechanic()">       <div class="ac-icon">🔧</div><div class="ac-label">Mechanic</div>   <div class="ac-sub">On-spot repair</div></div>
+      </div>
+    </div>
+
+    <!-- Share Location -->
+    <div class="emg-section">
+      <div class="emg-sec-title">📍 Share My Location</div>
+      <div class="loc-box">
+        <div class="loc-text" id="emgLocText">Detecting location…</div>
+        <div class="loc-btns">
+          <button class="loc-btn copy"     onclick="copyLocation()">📋 Copy</button>
+          <button class="loc-btn whatsapp" onclick="shareWhatsapp()">💬 WhatsApp</button>
+          <button class="loc-btn maps"     onclick="openMapsLink()">🗺 Maps</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Checklist -->
+    <div class="emg-section">
+      <div class="emg-sec-title">✅ Emergency Checklist</div>
+      <div class="checklist">
+        <div class="cl-item">✅ Gaadi safely road side mein lagao</div>
+        <div class="cl-item">✅ Hazard lights (blinkers) on karo</div>
+        <div class="cl-item">✅ Engine band karo, handbrake lagao</div>
+        <div class="cl-item">✅ Family ko location share karo</div>
+        <div class="cl-item">✅ Nearest pump ko call karo</div>
+        <div class="cl-item">✅ Raat mein gaadi ke paas raho</div>
+      </div>
+    </div>
+
+    <button class="btn-close-modal" onclick="closeEmergency()">✕ Close</button>
+
+  </div>
+</div>
+
+
+<!-- Toast -->
+<div id="toastWrap" class="toast-wrap">
+  <div id="toast" class="toast"></div>
+</div>
+
+<!-- JS -->
+<script src="app.js"></script>
 </body>
 </html>

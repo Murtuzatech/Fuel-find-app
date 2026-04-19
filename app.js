@@ -1,521 +1,614 @@
 /* ================================================================
    FUELFIND PRO — app.js
-   Complete JavaScript logic for the Petrol Pump Finder App
-
-   TABLE OF CONTENTS:
-   1.  Data       — Petrol pump sample listings array
-   2.  State      — App-level variables
-   3.  Splash     — Role selection & navigation (enterApp, goBack)
-   4.  Rendering  — Pump cards render & gauge update
-   5.  Search     — Real-time text search filter
-   6.  Filters    — Chip filter logic (available, nearby, 24hr, CNG)
-   7.  User Actions — Call pump, Open route, Locate me
-   8.  Owner Form — Form toggle, scroll, submit/publish
-   9.  Toast      — Notification popup system
-   10. Init       — Run on page load
+   TABLE OF CONTENTS
+   1.  Data          — Pump listings, registered users store
+   2.  State         — App variables
+   3.  Screen Router — showScreen()
+   4.  Auth Helpers  — switchTab, togglePass, forgotPassword
+   5.  User Auth     — userLogin(), userRegister()
+   6.  Owner Auth    — ownerLogin(), ownerRegister()
+   7.  Logout
+   8.  Rendering     — renderPumps(), updateGauge()
+   9.  Search        — filterPumps()
+   10. Filters       — setFilter(), applyFilter()
+   11. User Actions  — callPump(), openRoute(), locateMe()
+   12. Emergency     — openEmergency(), closeEmergency(), all actions
+   13. Location      — getUserLocation(), copy, whatsapp, maps
+   14. Owner Form    — setAvail(), scrollToOwnerForm(), submitPump()
+   15. Toast
+   16. Init
 ================================================================ */
 
 
 /* ================================================================
-   1. DATA — PETROL PUMP SAMPLE LISTINGS
-   - Yeh array sab petrol pumps ka data hold karta hai
-   - Phase 2 mein yeh data MongoDB se aayega (backend API)
-   - Har pump object mein: id, name, location, phone,
-     distance (km), timing, fuel type, avail (true/false)
+   1. DATA
 ================================================================ */
+
+/* Sample pump listings (Phase 2: replace with MongoDB API) */
 const pumpsData = [
-  {
-    id:       1,
-    name:     "Star Petrol Pump",
-    location: "Gandhi Chowk, Nagpur",
-    phone:    "9812345670",
-    distance: 0.5,
-    timing:   "24 Hours",
-    fuel:     "Petrol & Diesel",
-    avail:    true            /* true = fuel available right now */
-  },
-  {
-    id:       2,
-    name:     "Hindustan Fuel Station",
-    location: "Ring Road, Wardha",
-    phone:    "9845670123",
-    distance: 1.1,
-    timing:   "6 AM – 10 PM",
-    fuel:     "Petrol",
-    avail:    false           /* false = fuel khatam ho gaya */
-  },
-  {
-    id:       3,
-    name:     "Murtaza Fuel Centre",
-    location: "Station Road, Amravati",
-    phone:    "9123456780",
-    distance: 1.8,
-    timing:   "6 AM – 11 PM",
-    fuel:     "All Fuels",
-    avail:    true
-  },
-  {
-    id:       4,
-    name:     "HP Speed Pump",
-    location: "NH-7 Bypass, Yavatmal",
-    phone:    "9856741230",
-    distance: 2.4,
-    timing:   "24 Hours",
-    fuel:     "Petrol & Diesel",
-    avail:    true
-  },
-  {
-    id:       5,
-    name:     "Bharat CNG Station",
-    location: "Dharampeth, Nagpur",
-    phone:    "9701234567",
-    distance: 3.2,
-    timing:   "7 AM – 9 PM",
-    fuel:     "CNG",
-    avail:    false
-  }
+  { id:1, name:"Star Petrol Pump",       location:"Gandhi Chowk, Nagpur",   phone:"9812345670", distance:0.5, timing:"24 Hours",     fuel:"Petrol & Diesel", avail:true  },
+  { id:2, name:"Hindustan Fuel Station", location:"Ring Road, Wardha",      phone:"9845670123", distance:1.1, timing:"6 AM – 10 PM", fuel:"Petrol",          avail:false },
+  { id:3, name:"Murtaza Fuel Centre",    location:"Station Road, Amravati", phone:"9123456780", distance:1.8, timing:"6 AM – 11 PM", fuel:"All Fuels",       avail:true  },
+  { id:4, name:"HP Speed Pump",          location:"NH-7 Bypass, Yavatmal",  phone:"9856741230", distance:2.4, timing:"24 Hours",     fuel:"Petrol & Diesel", avail:true  },
+  { id:5, name:"Bharat CNG Station",     location:"Dharampeth, Nagpur",     phone:"9701234567", distance:3.2, timing:"7 AM – 9 PM",  fuel:"CNG",             avail:false },
 ];
 
+/*
+  In-browser "database" stored in localStorage
+  Key: 'ff_users'  → array of { role, name, email, phone, password, pumpName?, pumpAddr? }
+  Key: 'ff_session'→ { role, name, email, pumpName? }
+*/
+function getUsers()    { return JSON.parse(localStorage.getItem('ff_users')  || '[]'); }
+function saveUsers(u)  { localStorage.setItem('ff_users', JSON.stringify(u)); }
+function getSession()  { return JSON.parse(localStorage.getItem('ff_session') || 'null'); }
+function saveSession(s){ localStorage.setItem('ff_session', JSON.stringify(s)); }
+function clearSession(){ localStorage.removeItem('ff_session'); }
+
 
 /* ================================================================
-   2. STATE — APP-LEVEL VARIABLES
-   - currentFilter : currently selected filter chip type
-   - petrolAvail   : owner form mein selected availability (yes/no)
-   - searchTimeout : for debounced search
+   2. STATE
 ================================================================ */
-let currentFilter = 'all';    /* Default: show all pumps */
-let petrolAvail   = true;     /* Default: availability = yes */
-let searchTimeout = null;     /* For debounced search */
+let currentFilter   = 'all';
+let petrolAvail     = true;
+let userLatitude    = null;
+let userLongitude   = null;
+let userLocationStr = 'Detecting location…';
 
 
 /* ================================================================
-   3. SPLASH — ROLE SELECTION & NAVIGATION
+   3. SCREEN ROUTER
+   All navigation goes through showScreen()
 ================================================================ */
-/* Handle login form submission */
-function handleLogin(event) {
-  event.preventDefault();
-  const username = document.getElementById('username').value;
-  const password = document.getElementById('password').value;
 
-  // Dummy authentication - in real app, check against server
-  if (username && password) {
-    // For demo, assume login successful and enter as user
-    enterApp('user');
-  } else {
-    toast('Please enter valid credentials', 'error');
+/**
+ * showScreen(id)
+ * Hide all .screen elements, then show the one with given id
+ * @param {string} id - e.g. 'screen-splash', 'screen-user-login'
+ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) {
+    target.classList.add('active');
+    window.scrollTo(0, 0);
   }
 }
+
+
+/* ================================================================
+   4. AUTH HELPERS
+================================================================ */
+
 /**
- * enterApp(role)
- * ─────────────────────────────────────────────────────────────
- * Jab user splash screen par "User" ya "Owner" tile click kare
- * tab yeh function call hota hai.
- *
- * Steps:
- *   1. Splash screen hide karo
- *   2. Main app container show karo
- *   3. Nav badge update karo (User / Owner)
- *   4. Role ke hisaab se sahi panel show karo
- *   5. User panel ke liye pumps render karo
- *
- * @param {string} role - 'user' ya 'owner'
+ * switchTab(role, tab)
+ * Login ↔ Register tab toggle
+ * @param {string} role - 'user' | 'owner'
+ * @param {string} tab  - 'login' | 'register'
  */
-function enterApp(role) {
-  /* Step 1 & 2: Splash hide, app show */
-  document.getElementById('splash').style.display    = 'none';
-  document.getElementById('app').style.display       = 'flex';
-  document.getElementById('app').style.flexDirection = 'column';
-
-  /* Nav badge elements */
-  const chip  = document.getElementById('navChip');
-  const label = document.getElementById('navLabel');
-
+function switchTab(role, tab) {
   if (role === 'user') {
-    /* ── USER ROLE ── */
-    chip.className    = 'nav-chip user'; /* Blue chip style */
-    label.textContent = 'User';
-
-    /* Show user panel, hide owner panel */
-    document.getElementById('user-panel').style.display        = 'flex';
-    document.getElementById('user-panel').style.flexDirection  = 'column';
-    document.getElementById('owner-panel').style.display       = 'none';
-
-    /* Render all pumps and update gauge count */
-    renderPumps(pumpsData);
-    updateGauge(pumpsData);
-
+    document.getElementById('uTabLogin').classList.toggle('active',    tab === 'login');
+    document.getElementById('uTabRegister').classList.toggle('active', tab === 'register');
+    document.getElementById('uFormLogin').classList.toggle('hidden',    tab !== 'login');
+    document.getElementById('uFormRegister').classList.toggle('hidden', tab !== 'register');
   } else {
-    /* ── OWNER ROLE ── */
-    chip.className    = 'nav-chip owner'; /* Orange chip style */
-    label.textContent = 'Owner';
-
-    /* Show owner panel, hide user panel */
-    document.getElementById('user-panel').style.display        = 'none';
-    document.getElementById('owner-panel').style.display       = 'flex';
-    document.getElementById('owner-panel').style.flexDirection = 'column';
+    document.getElementById('oTabLogin').classList.toggle('active',    tab === 'login');
+    document.getElementById('oTabRegister').classList.toggle('active', tab === 'register');
+    document.getElementById('oFormLogin').classList.toggle('hidden',    tab !== 'login');
+    document.getElementById('oFormRegister').classList.toggle('hidden', tab !== 'register');
   }
 }
 
+/**
+ * togglePass(inputId, btn)
+ * Show / hide password field
+ */
+function togglePass(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isText = input.type === 'text';
+  input.type   = isText ? 'password' : 'text';
+  btn.textContent = isText ? '👁' : '🙈';
+}
 
 /**
- * goBack()
- * ─────────────────────────────────────────────────────────────
- * User "← Exit" button dabaye tab wapas splash screen par le jao.
- * App hide hota hai, splash wapas show hota hai.
+ * forgotPassword(role)
+ * Placeholder — Phase 2 mein email reset link bhejega
  */
-function goBack() {
-  document.getElementById('splash').style.display = 'flex';
-  document.getElementById('app').style.display    = 'none';
+function forgotPassword(role) {
+  toast('📧 Password reset link bheja jayega aapki Gmail par (Phase 2)', 'info');
+}
+
+/* Simple email format check */
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+/* Simple password strength check (min 6 chars) */
+function isValidPass(pass) { return pass.length >= 6; }
+
+
+/* ================================================================
+   5. USER AUTH — LOGIN & REGISTER
+================================================================ */
+
+/**
+ * userLogin()
+ * Validate credentials → match against localStorage users → go to User Dashboard
+ */
+function userLogin() {
+  const email = document.getElementById('uLoginEmail').value.trim().toLowerCase();
+  const pass  = document.getElementById('uLoginPass').value;
+
+  /* Basic validation */
+  if (!email || !pass) { toast('⚠️ Email aur password dono bhari karo', 'error'); return; }
+  if (!isValidEmail(email)) { toast('⚠️ Valid Gmail address dalo', 'error'); return; }
+
+  const users = getUsers();
+  const user  = users.find(u => u.email === email && u.password === pass && u.role === 'user');
+
+  if (!user) {
+    toast('❌ Email ya password galat hai', 'error');
+    return;
+  }
+
+  /* Save session */
+  saveSession({ role:'user', name:user.name, email:user.email });
+
+  /* Update dashboard UI */
+  document.getElementById('navUserName').textContent = user.name.split(' ')[0];
+
+  /* Go to user dashboard */
+  showScreen('screen-user-dashboard');
+  renderPumps(pumpsData);
+  updateGauge(pumpsData);
+  getUserLocation();
+
+  /* Clear form */
+  document.getElementById('uLoginEmail').value = '';
+  document.getElementById('uLoginPass').value  = '';
+
+  toast(`👋 Welcome back, ${user.name.split(' ')[0]}!`, 'success');
+}
+
+/**
+ * userRegister()
+ * Validate all fields → check email not already used → save → go to User Dashboard
+ */
+function userRegister() {
+  const name  = document.getElementById('uRegName').value.trim();
+  const email = document.getElementById('uRegEmail').value.trim().toLowerCase();
+  const phone = document.getElementById('uRegPhone').value.trim();
+  const pass  = document.getElementById('uRegPass').value;
+  const conf  = document.getElementById('uRegPassConfirm').value;
+
+  /* Validation checks */
+  if (!name)               { toast('⚠️ Apna naam likho', 'error'); return; }
+  if (!isValidEmail(email)){ toast('⚠️ Valid Gmail address dalo', 'error'); return; }
+  if (!phone || phone.length < 10) { toast('⚠️ Valid phone number dalo', 'error'); return; }
+  if (!isValidPass(pass))  { toast('⚠️ Password kam se kam 6 characters ka hona chahiye', 'error'); return; }
+  if (pass !== conf)       { toast('⚠️ Dono passwords match nahi karte', 'error'); return; }
+
+  const users = getUsers();
+
+  /* Check duplicate email */
+  if (users.find(u => u.email === email)) {
+    toast('⚠️ Is Gmail se pehle se account bana hua hai', 'error'); return;
+  }
+
+  /* Save new user */
+  const newUser = { role:'user', name, email, phone, password:pass };
+  users.push(newUser);
+  saveUsers(users);
+
+  /* Save session */
+  saveSession({ role:'user', name, email });
+
+  /* Update dashboard UI */
+  document.getElementById('navUserName').textContent = name.split(' ')[0];
+
+  /* Navigate */
+  showScreen('screen-user-dashboard');
+  renderPumps(pumpsData);
+  updateGauge(pumpsData);
+  getUserLocation();
+
+  /* Clear form */
+  ['uRegName','uRegEmail','uRegPhone','uRegPass','uRegPassConfirm'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+
+  toast(`🎉 Account ban gaya! Welcome, ${name.split(' ')[0]}!`, 'success');
 }
 
 
 /* ================================================================
-   4. RENDERING — PUMP CARDS & GAUGE UPDATE
+   6. OWNER AUTH — LOGIN & REGISTER
 ================================================================ */
 
 /**
- * fuelEmoji(fuel)
- * ─────────────────────────────────────────────────────────────
- * Fuel type string ke basis par icon emoji return karta hai.
- * Yeh icon har pump card ke left side pe dikhta hai.
- *
- * @param  {string} fuel - fuel type string
- * @return {string}       emoji character
+ * ownerLogin()
+ * Validate → match localStorage owner → go to Owner Dashboard
  */
-function fuelEmoji(fuel) {
-  if (fuel.includes('CNG')) return '🟢'; /* CNG = green circle */
-  if (fuel.includes('All')) return '⛽'; /* All fuels = pump icon */
-  return '🔴';                           /* Petrol/Diesel = red circle */
+function ownerLogin() {
+  const email = document.getElementById('oLoginEmail').value.trim().toLowerCase();
+  const pass  = document.getElementById('oLoginPass').value;
+
+  if (!email || !pass)       { toast('⚠️ Email aur password dono dalo', 'error'); return; }
+  if (!isValidEmail(email))  { toast('⚠️ Valid Gmail address dalo', 'error'); return; }
+
+  const users = getUsers();
+  const owner = users.find(u => u.email === email && u.password === pass && u.role === 'owner');
+
+  if (!owner) {
+    toast('❌ Email ya password galat hai', 'error');
+    return;
+  }
+
+  /* Session */
+  saveSession({ role:'owner', name:owner.name, email:owner.email, pumpName:owner.pumpName, pumpAddr:owner.pumpAddr });
+
+  /* Update owner dashboard UI */
+  populateOwnerDashboard(owner);
+
+  showScreen('screen-owner-dashboard');
+
+  /* Clear form */
+  document.getElementById('oLoginEmail').value = '';
+  document.getElementById('oLoginPass').value  = '';
+
+  toast(`👋 Welcome back, ${owner.name.split(' ')[0]}!`, 'success');
 }
 
+/**
+ * ownerRegister()
+ * Validate → save → go to Owner Dashboard
+ */
+function ownerRegister() {
+  const name     = document.getElementById('oRegName').value.trim();
+  const email    = document.getElementById('oRegEmail').value.trim().toLowerCase();
+  const phone    = document.getElementById('oRegPhone').value.trim();
+  const pumpName = document.getElementById('oRegPumpName').value.trim();
+  const pumpAddr = document.getElementById('oRegPumpAddr').value.trim();
+  const pass     = document.getElementById('oRegPass').value;
+  const conf     = document.getElementById('oRegPassConfirm').value;
+
+  if (!name)               { toast('⚠️ Apna naam likho', 'error'); return; }
+  if (!isValidEmail(email)){ toast('⚠️ Valid Gmail address dalo', 'error'); return; }
+  if (!phone || phone.length < 10) { toast('⚠️ Valid phone number dalo', 'error'); return; }
+  if (!pumpName)           { toast('⚠️ Pump ka naam dalo', 'error'); return; }
+  if (!pumpAddr)           { toast('⚠️ Pump ki address dalo', 'error'); return; }
+  if (!isValidPass(pass))  { toast('⚠️ Password kam se kam 6 characters ka hona chahiye', 'error'); return; }
+  if (pass !== conf)       { toast('⚠️ Dono passwords match nahi karte', 'error'); return; }
+
+  const users = getUsers();
+  if (users.find(u => u.email === email)) {
+    toast('⚠️ Is Gmail se pehle se account bana hua hai', 'error'); return;
+  }
+
+  const newOwner = { role:'owner', name, email, phone, pumpName, pumpAddr, password:pass };
+  users.push(newOwner);
+  saveUsers(users);
+
+  saveSession({ role:'owner', name, email, pumpName, pumpAddr });
+
+  /* Pre-fill owner form with registered pump info */
+  document.getElementById('f_name').value     = pumpName;
+  document.getElementById('f_location').value = pumpAddr;
+  document.getElementById('f_phone').value    = phone;
+
+  populateOwnerDashboard(newOwner);
+
+  showScreen('screen-owner-dashboard');
+
+  ['oRegName','oRegEmail','oRegPhone','oRegPumpName','oRegPumpAddr','oRegPass','oRegPassConfirm'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+
+  toast(`🎉 Pump registered! Welcome, ${name.split(' ')[0]}!`, 'success');
+}
+
+/**
+ * populateOwnerDashboard(owner)
+ * Owner dashboard mein naam, email, pump info fill karo
+ */
+function populateOwnerDashboard(owner) {
+  document.getElementById('navOwnerName').textContent  = owner.name.split(' ')[0];
+  document.getElementById('ownerHeroName').textContent = owner.name;
+  document.getElementById('ownerHeroEmail').textContent= owner.email;
+
+  if (owner.pumpName) {
+    document.getElementById('lpName').textContent = owner.pumpName;
+    document.getElementById('lpSub').textContent  = owner.pumpAddr || 'Address not set';
+    /* Pre-fill form */
+    document.getElementById('f_name').value     = owner.pumpName;
+    document.getElementById('f_location').value = owner.pumpAddr || '';
+  }
+}
+
+
+/* ================================================================
+   7. LOGOUT
+================================================================ */
+function logout() {
+  clearSession();
+  /* Clear all form inputs */
+  ['uLoginEmail','uLoginPass','oLoginEmail','oLoginPass'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  showScreen('screen-splash');
+  toast('👋 Logged out successfully', 'info');
+}
+
+
+/* ================================================================
+   8. RENDERING — PUMP CARDS & GAUGE
+================================================================ */
+
+function fuelEmoji(fuel) {
+  if (fuel.includes('CNG')) return '🟢';
+  if (fuel.includes('All')) return '⛽';
+  return '🔴';
+}
 
 /**
  * renderPumps(list)
- * ─────────────────────────────────────────────────────────────
- * Pump objects ki array leke HTML cards generate karta hai
- * aur #pumpList container mein inject karta hai.
- *
- * Har card mein hota hai:
- *   - Fuel icon (color coded)
- *   - Pump name + location
- *   - Available / Khatam status pill
- *   - Timing, fuel type, distance meta row
- *   - Call Karo + Route Dekho action buttons
- *
- * @param {Array} list - Array of pump objects to display
+ * Inject HTML pump cards into #pumpList
  */
 function renderPumps(list) {
   const container = document.getElementById('pumpList');
+  if (!container) return;
 
-  /* Update the "X results" count in the list header */
   document.getElementById('listCount').textContent =
     `${list.length} result${list.length !== 1 ? 's' : ''}`;
 
-  /* If no results: show empty state message */
   if (!list.length) {
     container.innerHTML = `
-      <div class="empty">
-        <span class="empty-icon">🔍</span>
-        <p>Koi pump nahi mila. Search badlo ya filter hatao.</p>
+      <div class="pump-empty">
+        <span class="pump-empty-icon">🔍</span>
+        <p>No pump found. Try a different search or filter.</p>
       </div>`;
-    return; /* Stop here, don't render cards */
+    return;
   }
 
-  /* Map each pump object to an HTML card string */
-  container.innerHTML = list.map((pump, index) => `
-
-    <!-- Pump Card: animation-delay stagger = cards appear one by one -->
-    <div class="pump-card" style="animation-delay:${index * 0.06}s">
-
-      <!-- TOP ROW: Icon + Name/Location + Status pill -->
-      <div class="pump-card-top">
-
-        <!-- Fuel type icon (green border if available, red if not) -->
-        <div class="pump-fuel-icon ${pump.avail ? 'avail' : 'unavail'}">
-          ${fuelEmoji(pump.fuel)}
+  container.innerHTML = list.map((p, i) => `
+    <div class="pump-card" style="animation-delay:${i * 0.06}s">
+      <div class="pc-top">
+        <div class="pc-icon ${p.avail ? 'avail' : 'unavail'}">${fuelEmoji(p.fuel)}</div>
+        <div class="pc-info">
+          <div class="pc-name">${p.name}</div>
+          <div class="pc-loc">📍 ${p.location}</div>
         </div>
-
-        <!-- Pump name and address -->
-        <div class="pump-card-info">
-          <div class="pump-card-name">${pump.name}</div>
-          <div class="pump-card-loc">📍 ${pump.location}</div>
-        </div>
-
-        <!-- Availability status badge -->
-        <div class="status-pill ${pump.avail ? 'on' : 'off'}">
-          ${pump.avail ? '● Available' : '✕ Khatam'}
-        </div>
-
+        <div class="pc-pill ${p.avail ? 'on' : 'off'}">${p.avail ? '● Available' : '✕ Khatam'}</div>
       </div>
-
-      <!-- META ROW: Timing + Fuel type + Distance -->
-      <div class="pump-card-meta">
-        <div class="meta-item"><span class="meta-icon">🕐</span>${pump.timing}</div>
-        <div class="meta-item"><span class="meta-icon">⛽</span>${pump.fuel}</div>
-        <!-- Distance badge floats to the right via margin-left:auto in CSS -->
-        <div class="dist-pill">📏 ${pump.distance} km</div>
+      <div class="pc-meta">
+        <div class="pc-meta-item">🕐 ${p.timing}</div>
+        <div class="pc-meta-item">⛽ ${p.fuel}</div>
+        <div class="pc-dist">📏 ${p.distance} km</div>
       </div>
-
-      <!-- Divider line -->
-      <div class="pump-card-divider"></div>
-
-      <!-- ACTION BUTTONS: Call + Route (side by side) -->
-      <div class="pump-card-actions">
-        <button class="action-btn call"
-          onclick="callPump('${pump.phone}', '${pump.name}')">
-          📞 Call Karo
-        </button>
-        <button class="action-btn route"
-          onclick="openRoute('${pump.location}')">
-          🗺 Route Dekho
-        </button>
+      <div class="pc-divider"></div>
+      <div class="pc-actions">
+        <button class="pc-action call"  onclick="callPump('${p.phone}','${p.name}')">📞 Call</button>
+        <button class="pc-action route" onclick="openRoute('${p.location}')">🗺 Route</button>
       </div>
-
     </div>
-  `).join(''); /* Join all card strings into one HTML string */
+  `).join('');
 }
-
 
 /**
  * updateGauge(list)
- * ─────────────────────────────────────────────────────────────
- * Banner mein "X pumps have fuel right now" count update karta hai.
- * Sirf available pumps count karta hai (avail: true).
- *
- * @param {Array} list - Full pumps array
+ * Update the available count in gauge banner
  */
 function updateGauge(list) {
-  const availableCount = list.filter(pump => pump.avail).length;
-  document.getElementById('availCount').textContent = availableCount;
+  const el = document.getElementById('availCount');
+  if (el) el.textContent = list.filter(p => p.avail).length;
 }
 
 
 /* ================================================================
-   5. SEARCH — REAL-TIME TEXT FILTER
+   9. SEARCH
 ================================================================ */
-
-/**
- * filterPumps()
- * ─────────────────────────────────────────────────────────────
- * Search input mein type karte hi call hoti hai (oninput event).
- * Debounced search: 300ms delay to avoid excessive filtering.
- * Query ko pump name aur location ke against match karta hai.
- * Match hone wale pumps ko applyFilter() se pass karta hai.
- */
 function filterPumps() {
-  /* Clear previous timeout */
-  clearTimeout(searchTimeout);
-
-  /* Set new debounced timeout */
-  searchTimeout = setTimeout(() => {
-    const query = document.getElementById('searchInput').value.toLowerCase();
-
-    /* Filter pumps where name OR location contains the query */
-    const matchedPumps = pumpsData.filter(pump =>
-      pump.name.toLowerCase().includes(query) ||
-      pump.location.toLowerCase().includes(query)
-    );
-
-    /* Apply the current active chip filter on top of search results */
-    applyFilter(matchedPumps);
-  }, 300); /* 300ms debounce delay */
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const matched = pumpsData.filter(p =>
+    p.name.toLowerCase().includes(q) || p.location.toLowerCase().includes(q)
+  );
+  applyFilter(matched);
 }
 
 
 /* ================================================================
-   6. CHIP FILTERS — AVAILABLE / NEARBY / 24HR / CNG
+   10. CHIP FILTERS
 ================================================================ */
-
-/**
- * setFilter(type, element)
- * ─────────────────────────────────────────────────────────────
- * Jab koi filter chip click ho tab:
- *   1. currentFilter update karo
- *   2. Saare chips se .active class hatao
- *   3. Clicked chip ko .active class do
- *   4. Full list par naya filter apply karo
- *
- * @param {string}      type    - Filter type: 'all'|'available'|'nearby'|'open24'|'cng'
- * @param {HTMLElement} element - The clicked chip element
- */
-function setFilter(type, element) {
+function setFilter(type, el) {
   currentFilter = type;
-
-  /* Remove active from all chips */
-  document.querySelectorAll('.chip').forEach(chip => chip.classList.remove('active'));
-
-  /* Highlight the clicked chip */
-  element.classList.add('active');
-
-  /* Re-render pumps with this filter */
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
   applyFilter(pumpsData);
 }
 
-
-/**
- * applyFilter(list)
- * ─────────────────────────────────────────────────────────────
- * currentFilter ke hisaab se list ko filter/sort karta hai
- * aur renderPumps() ko call karta hai.
- *
- * Filter types:
- *   all       → saare pumps dikhao (no filter)
- *   available → sirf jin mein fuel hai (avail: true)
- *   nearby    → distance ke hisaab se sort (closest first)
- *   open24    → sirf "24 Hours" timing wale pumps
- *   cng       → sirf CNG pumps
- *
- * @param {Array} list - Pumps array to filter (can be pre-filtered by search)
- */
 function applyFilter(list) {
-  let result = list; /* Default: show as-is */
-
-  if (currentFilter === 'available') {
-    /* Only pumps where fuel is available */
-    result = list.filter(pump => pump.avail);
-
-  } else if (currentFilter === 'nearby') {
-    /* Sort by distance ascending (closest first) */
-    result = [...list].sort((a, b) => a.distance - b.distance);
-
-  } else if (currentFilter === 'open24') {
-    /* Only pumps with "24" in their timing string */
-    result = list.filter(pump => pump.timing.includes('24'));
-
-  } else if (currentFilter === 'cng') {
-    /* Only CNG fuel stations */
-    result = list.filter(pump => pump.fuel.includes('CNG'));
-  }
-  /* 'all' case: result stays as the full list */
-
+  let result = list;
+  if      (currentFilter === 'available') result = list.filter(p => p.avail);
+  else if (currentFilter === 'nearby')    result = [...list].sort((a,b) => a.distance - b.distance);
+  else if (currentFilter === 'open24')    result = list.filter(p => p.timing.includes('24'));
+  else if (currentFilter === 'cng')       result = list.filter(p => p.fuel.includes('CNG'));
   renderPumps(result);
 }
 
 
 /* ================================================================
-   7. USER ACTIONS — CALL / ROUTE / LOCATE
+   11. USER ACTIONS
 ================================================================ */
-
-/**
- * callPump(phone, name)
- * ─────────────────────────────────────────────────────────────
- * "Call Karo" button click hone par:
- *   1. Toast notification dikhao
- *   2. 600ms baad browser phone dialer open karo (tel: link)
- *
- * @param {string} phone - Phone number string
- * @param {string} name  - Pump name (for toast message)
- */
 function callPump(phone, name) {
-  toast(`📞 ${name} ko call kiya ja raha hai...`, 'info');
-
-  setTimeout(() => {
-    window.open(`tel:${phone}`); /* Opens native phone app */
-  }, 600);
+  toast(`📞 Calling ${name}…`, 'info');
+  setTimeout(() => window.open(`tel:${phone}`), 600);
 }
 
-
-/**
- * openRoute(location)
- * ─────────────────────────────────────────────────────────────
- * "Route Dekho" button click hone par Google Maps open karo
- * pump ki location search ke saath.
- *
- * @param {string} location - Pump address string
- */
 function openRoute(location) {
-  toast('🗺 Route open ho raha hai...', 'info');
-
-  setTimeout(() => {
-    /* Encode location for URL safety and open Google Maps */
-    window.open(
-      `https://www.google.com/maps/search/${encodeURIComponent(location)}`,
-      '_blank' /* New tab mein open karo */
-    );
-  }, 500);
+  toast('🗺 Opening route…', 'info');
+  setTimeout(() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(location)}`, '_blank'), 500);
 }
 
-
-/**
- * locateMe()
- * ─────────────────────────────────────────────────────────────
- * "📍 Near Me" button click hone par browser GPS use karta hai.
- * Phase 3 mein yeh coordinates se nearest pumps sort karega.
- * Abhi sirf permission check karta hai.
- */
 function locateMe() {
-  toast('📍 Location detect ho rahi hai...', 'info');
-
-  if (navigator.geolocation) {
-    /* Browser GPS ko access karo */
-    navigator.geolocation.getCurrentPosition(
-      /* Success callback: location mili */
-      () => toast('✅ Location mili! Nearest pumps load ho rahe hain.', 'success'),
-      /* Error callback: permission denied ya GPS off */
-      () => toast('⚠️ Permission do location ke liye', 'error')
-    );
-  } else {
-    /* Browser GPS support nahi karta */
-    toast('⚠️ Aapka browser geolocation support nahi karta', 'error');
-  }
+  toast('📍 Detecting your location…', 'info');
+  getUserLocation();
 }
 
 
 /* ================================================================
-   8. OWNER FORM — TOGGLE / SCROLL / SUBMIT
+   12. EMERGENCY — MODAL & QUICK ACTIONS
 ================================================================ */
 
-/**
- * setAvail(value)
- * ─────────────────────────────────────────────────────────────
- * Owner form mein "Haan Available" ya "Nahi Khatam" button
- * click hone par availability state update karta hai.
- *
- * CSS .active class ke saath green/red color switch hota hai.
- *
- * @param {boolean} value - true = available, false = not available
- */
-function setAvail(value) {
-  petrolAvail = value; /* Global state update */
+/** Open emergency modal, fill nearest pump, detect location */
+function openEmergency() {
+  document.getElementById('emgModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  fillNearestPump();
 
-  /* Toggle .active class on both buttons */
-  document.getElementById('btnYes').classList.toggle('active',  value);   /* Yes = active jab true */
-  document.getElementById('btnNo').classList.toggle('active',  !value);   /* No  = active jab false */
+  const locEl = document.getElementById('emgLocText');
+  if (userLatitude) {
+    locEl.textContent = `📍 ${userLocationStr}`;
+  } else {
+    locEl.textContent = 'Detecting location…';
+    getUserLocation();
+  }
+}
+
+/** Close modal */
+function closeEmergency() {
+  document.getElementById('emgModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/** Close when overlay (outside modal) is clicked */
+function closeEmgOutside(event) {
+  if (event.target === document.getElementById('emgModal')) closeEmergency();
+}
+
+/** Auto-fill nearest available pump in modal */
+function fillNearestPump() {
+  const available = pumpsData.filter(p => p.avail).sort((a,b) => a.distance - b.distance);
+  if (!available.length) {
+    document.getElementById('mNearestName').textContent = 'No pump available now';
+    document.getElementById('mNearestLoc').textContent  = 'Try later';
+    document.getElementById('mNearestTime').textContent = '';
+    return;
+  }
+  const n = available[0];
+  document.getElementById('mNearestName').textContent = n.name;
+  document.getElementById('mNearestLoc').textContent  = `📍 ${n.location} — ${n.distance} km`;
+  document.getElementById('mNearestTime').textContent = `🕐 ${n.timing}`;
+  document.getElementById('mNearestCall').onclick  = () => { dialNumber(n.phone); closeEmergency(); };
+  document.getElementById('mNearestRoute').onclick = () => emergencyFuelRoute(n.location);
+}
+
+/** Call nearest available pump */
+function emergencyFuelCall() {
+  const available = pumpsData.filter(p => p.avail).sort((a,b) => a.distance - b.distance);
+  if (!available.length) { toast('❌ No pump available now', 'error'); return; }
+  const n = available[0];
+  toast(`📞 Emergency! Calling ${n.name}…`, 'info');
+  setTimeout(() => window.open(`tel:${n.phone}`), 700);
+}
+
+/** Open route to nearest pump or specific location */
+function emergencyFuelRoute(location) {
+  const loc = location || (pumpsData.filter(p => p.avail)[0]?.location || 'petrol pump near me');
+  toast('🗺 Opening route…', 'info');
+  setTimeout(() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(loc)}`, '_blank'), 500);
+  closeEmergency();
+}
+
+function requestFuelDelivery() {
+  toast('🛵 Searching fuel delivery near you…', 'info');
+  setTimeout(() => window.open('https://www.google.com/search?q=fuel+delivery+service+near+me', '_blank'), 700);
+}
+
+function callTowTruck() {
+  toast('🚛 Searching tow truck near you…', 'info');
+  setTimeout(() => window.open('https://www.google.com/search?q=tow+truck+near+me', '_blank'), 700);
+}
+
+function callPolice()    { toast('👮 Calling Police (100)…', 'info');      setTimeout(() => window.open('tel:100'), 500); }
+function callAmbulance() { toast('🚑 Calling Ambulance (108)…', 'info');   setTimeout(() => window.open('tel:108'), 500); }
+function callMechanic()  { toast('🔧 Searching mechanic near you…', 'info'); setTimeout(() => window.open('https://www.google.com/search?q=car+mechanic+near+me','_blank'), 700); }
+
+/** Dial any number */
+function dialNumber(number) {
+  toast(`📞 Dialing ${number}…`, 'info');
+  setTimeout(() => window.open(`tel:${number}`), 500);
+}
+
+/** Share location tile → open modal and scroll to location box */
+function shareLocation() {
+  openEmergency();
+  setTimeout(() => {
+    const box = document.querySelector('.loc-box');
+    if (box) box.scrollIntoView({ behavior:'smooth', block:'center' });
+  }, 500);
 }
 
 
-/**
- * scrollToForm()
- * ─────────────────────────────────────────────────────────────
- * Active listing card ka "Edit" button click hone par
- * smoothly form tak scroll karo.
- */
-function scrollToForm() {
-  document.getElementById('ownerForm').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
+/* ================================================================
+   13. GPS LOCATION
+================================================================ */
+function getUserLocation() {
+  if (!navigator.geolocation) {
+    userLocationStr = 'Geolocation not supported by this browser';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      userLatitude    = pos.coords.latitude.toFixed(5);
+      userLongitude   = pos.coords.longitude.toFixed(5);
+      userLocationStr = `Lat: ${userLatitude}, Long: ${userLongitude}`;
+      const locEl = document.getElementById('emgLocText');
+      if (locEl) locEl.textContent = `📍 ${userLocationStr}`;
+      toast('📍 Location detected!', 'success');
+    },
+    () => toast('⚠️ Please allow location permission', 'error')
+  );
+}
+
+function copyLocation() {
+  const text = userLatitude
+    ? `My location: https://www.google.com/maps?q=${userLatitude},${userLongitude}`
+    : 'Location not detected yet. Please allow location permission.';
+  navigator.clipboard?.writeText(text)
+    .then(() => toast('📋 Location link copied!', 'success'))
+    .catch(() => toast('❌ Could not copy. Try manually.', 'error'));
+}
+
+function shareWhatsapp() {
+  if (!userLatitude) { toast('⚠️ Detect location first', 'error'); getUserLocation(); return; }
+  const msg = encodeURIComponent(`🆘 I need help! My location:\nhttps://www.google.com/maps?q=${userLatitude},${userLongitude}\n\nSent via FuelFind App`);
+  toast('💬 Opening WhatsApp…', 'info');
+  setTimeout(() => window.open(`https://wa.me/?text=${msg}`, '_blank'), 500);
+}
+
+function openMapsLink() {
+  if (!userLatitude) { toast('⚠️ Detect location first', 'error'); getUserLocation(); return; }
+  toast('🗺 Opening Google Maps…', 'info');
+  setTimeout(() => window.open(`https://www.google.com/maps?q=${userLatitude},${userLongitude}`, '_blank'), 500);
 }
 
 
-/**
- * submitPump()
- * ─────────────────────────────────────────────────────────────
- * "🚀 Publish & Update Karo" button click hone par:
- *
- *   Step 1: Saare form fields ka value padhna
- *   Step 2: Validation — required fields empty to nahi?
- *   Step 3: Show loading state
- *   Step 4: Upsert logic:
- *             - Agar pump naam pehle se pumpsData mein hai → update karo
- *             - Nahi hai → naya pump add karo
- *   Step 5: Hide loading state
- *   Step 6: Active listing preview card update karo
- *   Step 7: Success toast dikhao
- */
+/* ================================================================
+   14. OWNER FORM
+================================================================ */
+function setAvail(val) {
+  petrolAvail = val;
+  document.getElementById('btnYes').classList.toggle('active',  val);
+  document.getElementById('btnNo').classList.toggle('active',  !val);
+}
+
+function scrollToOwnerForm() {
+  document.getElementById('ownerFormCard').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
 function submitPump() {
-
-  /* ── Step 1: Read all form field values ── */
   const name     = document.getElementById('f_name').value.trim();
   const location = document.getElementById('f_location').value.trim();
   const phone    = document.getElementById('f_phone').value.trim();
@@ -523,103 +616,64 @@ function submitPump() {
   const timing   = document.getElementById('f_timing').value.trim() || 'Open Now';
   const fuel     = document.getElementById('f_fuel').value;
 
-  /* ── Step 2: Validation ── */
   if (!name || !location || !phone) {
-    toast('⚠️ Naam, location aur phone number zaroori hai!', 'error');
-    return; /* Stop execution, don't submit */
+    toast('⚠️ Name, address and phone are required', 'error'); return;
   }
 
-  /* ── Step 3: Show loading state ── */
-  const publishBtn = document.querySelector('.btn-publish');
-  publishBtn.classList.add('loading');
-  publishBtn.innerHTML = '<span class="loading-spinner"></span>Publishing...';
+  /* Collect selected emergency services */
+  const services = [];
+  if (document.getElementById('chk_24hr').checked)  services.push('24hr Fuel');
+  if (document.getElementById('chk_tow').checked)   services.push('Towing');
+  if (document.getElementById('chk_air').checked)   services.push('Air Pump');
+  if (document.getElementById('chk_water').checked) services.push('Water');
+  if (document.getElementById('chk_mech').checked)  services.push('Mechanic');
+  if (document.getElementById('chk_wc').checked)    services.push('Washroom');
 
-  /* Simulate network delay for professional UX */
-  setTimeout(() => {
+  /* Upsert into pumpsData */
+  const idx = pumpsData.findIndex(p => p.name === name);
+  const obj = { id: idx >= 0 ? pumpsData[idx].id : Date.now(), name, location, phone, distance, timing, fuel, avail: petrolAvail, services };
+  if (idx >= 0) pumpsData[idx] = obj; else pumpsData.push(obj);
 
-    /* ── Step 4: Upsert into pumpsData array ── */
-    /* Check agar same naam ka pump pehle se exist karta hai */
-    const existingIndex = pumpsData.findIndex(pump => pump.name === name);
+  /* Update listing preview */
+  document.getElementById('lpName').textContent = name;
+  document.getElementById('lpSub').textContent  = `${location} · ${petrolAvail ? '✅ Available' : '❌ Khatam'} · 🆘 ${services.length} services`;
 
-    /* New pump object with all form values */
-    const updatedPump = {
-      id:       existingIndex >= 0 ? pumpsData[existingIndex].id : Date.now(), /* Keep old id or generate new */
-      name,
-      location,
-      phone,
-      distance,
-      timing,
-      fuel,
-      avail: petrolAvail /* Use the toggle state */
-    };
+  toast('🚀 Pump details published!', 'success');
+}
 
-    if (existingIndex >= 0) {
-      pumpsData[existingIndex] = updatedPump; /* Existing pump update */
-    } else {
-      pumpsData.push(updatedPump);            /* New pump add */
+
+/* ================================================================
+   15. TOAST
+================================================================ */
+let _toastTimer;
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className   = `toast ${type} show`;
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+
+/* ================================================================
+   16. INIT — ON PAGE LOAD
+   Check if a session exists → auto-login to correct dashboard
+================================================================ */
+(function init() {
+  const session = getSession();
+  if (session) {
+    /* Resume session */
+    if (session.role === 'user') {
+      document.getElementById('navUserName').textContent = session.name.split(' ')[0];
+      showScreen('screen-user-dashboard');
+      renderPumps(pumpsData);
+      updateGauge(pumpsData);
+      getUserLocation();
+    } else if (session.role === 'owner') {
+      populateOwnerDashboard(session);
+      showScreen('screen-owner-dashboard');
     }
-
-    /* ── Step 5: Hide loading state ── */
-    publishBtn.classList.remove('loading');
-    publishBtn.innerHTML = '🚀 Publish & Update Karo';
-
-    /* ── Step 6: Update Active Listing Preview Card ── */
-    document.getElementById('listingName').textContent   = name;
-    document.getElementById('listingStatus').textContent =
-      `${location} • ${petrolAvail ? '✅ Available' : '❌ Khatam'}`;
-
-    /* ── Step 7: Show success toast ── */
-    toast('🚀 Pump successfully published! Users dekh sakte hain.', 'success');
-
-  }, 1500); /* 1.5 second delay for professional feel */
-}
-
-
-/* ================================================================
-   9. TOAST NOTIFICATION SYSTEM
-   - Ek simple popup notification system
-   - Screen ke bottom mein slide-up animation ke saath dikhta hai
-   - 3.2 seconds baad automatically hide ho jata hai
-================================================================ */
-
-/* Timer variable — old toast clear karne ke liye */
-let toastTimer;
-
-/**
- * toast(message, type)
- * ─────────────────────────────────────────────────────────────
- * Ek notification popup dikhao screen ke bottom par.
- *
- * CSS classes se color change hota hai:
- *   .success → green  (kaam ho gaya)
- *   .error   → red    (kuch galat hua)
- *   .info    → amber  (information / loading)
- *
- * @param {string} message - Text to display in the toast
- * @param {string} type    - 'success' | 'error' | 'info'
- */
-function toast(message, type = 'success') {
-  const toastEl = document.getElementById('toast');
-
-  /* Set message text and apply color class + .show (triggers CSS animation) */
-  toastEl.textContent = message;
-  toastEl.className   = `toast ${type} show`;
-
-  /* Clear any existing timer so previous toast doesn't hide this one */
-  clearTimeout(toastTimer);
-
-  /* Auto-hide after 3.2 seconds */
-  toastTimer = setTimeout(() => {
-    toastEl.classList.remove('show'); /* Slide back down */
-  }, 3200);
-}
-
-
-/* ================================================================
-   10. INITIALISATION — RUNS ON PAGE LOAD
-   - Jab page first load ho:
-       1. pumpsData ko render karo (all 5 pumps)
-       2. Gauge count update karo (available pumps)
-================================================================ */
-renderPumps(pumpsData);
-updateGauge(pumpsData);
+  } else {
+    showScreen('screen-splash');
+  }
+})();
